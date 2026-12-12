@@ -10,6 +10,10 @@
 
   function resolveApiBaseUrl() {
     try {
+      const envUrl = global.__CRICMATE_ENV__ && global.__CRICMATE_ENV__.API_BASE_URL;
+      if (envUrl && /^https?:\/\//i.test(String(envUrl).trim())) {
+        return String(envUrl).trim().replace(/\/+$/, '');
+      }
       const override = global.localStorage.getItem(STORAGE_API_KEY);
       if (override && /^https?:\/\//i.test(override.trim())) {
         return override.trim().replace(/\/+$/, '');
