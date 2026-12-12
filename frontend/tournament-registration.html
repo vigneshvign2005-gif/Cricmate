@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tournament Registration | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="tabs" style="margin-bottom:14px">
+          <a href="tournaments.html" class="tab-btn">All Tournaments</a>
+          <a href="registrations.html" class="tab-btn active">Registrations</a>
+          <a href="registrations.html?status=Approved" class="tab-btn">Approved Teams</a>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label class="form-label" for="reg-tourn-filter" style="margin:0">Tournament:</label>
+            <select id="reg-tourn-filter" class="form-control" style="min-width:240px;width:auto">
+              <option value="">All Tournaments</option>
+            </select>
+            <select id="reg-status-filter" class="form-control" style="width:auto">
+              <option value="">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Withdrawn">Withdrawn</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" id="open-reg-modal-btn" class="btn btn-primary">+ Register Team</button>
+            <a href="tournaments.html" class="btn btn-outline">Tournaments</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="reg-page-title">Tournament Team Registrations</h2>
+              <p class="card-subtitle" id="reg-page-subtitle">Submit team squads, inspect full registration details, and manage approvals</p>
+            </div>
+            <span id="reg-count-badge" class="badge badge-green">0 Registrations</span>
+          </div>
+          <div id="registrations-list-wrap"></div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <!-- Register Team Modal -->
+  <div id="reg-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:700px">
+      <div class="modal-header">
+        <h3 class="modal-title">Register Team for Tournament</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-reg-modal">&times;</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="form-group">
+          <label class="form-label" for="reg-modal-tourn">Select Tournament *</label>
+          <select id="reg-modal-tourn" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-modal-team">Select Team *</label>
+          <select id="reg-modal-team" class="form-control"></select>
+        </div>
+      </div>
+      <div id="reg-tourn-info" style="margin-bottom:12px"></div>
+      <div id="reg-team-info" style="margin-bottom:12px"></div>
+      <div id="reg-squad-preview"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+        <button type="button" class="btn btn-outline" id="cancel-reg-modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="submit-reg-btn">Submit Registration</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Registration Details Modal -->
+  <div id="reg-details-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:760px;max-height:88vh;overflow-y:auto">
+      <div class="modal-header">
+        <h3 class="modal-title" id="reg-details-title">Registration Details</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-reg-details-modal">&times;</button>
+      </div>
+      <div id="reg-details-body"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px" id="reg-details-footer">
+        <button type="button" class="btn btn-outline" id="close-reg-details-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/registrations.js"></script>
+</body>
+</html>

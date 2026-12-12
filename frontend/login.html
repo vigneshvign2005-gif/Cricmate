@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="brand-badge">CM</div>
+          <div>
+            <div class="brand-title">CricMate</div>
+            <div class="brand-sub">Official Cricket Platform</div>
+          </div>
+        </div>
+        <h1>Database-Driven Cricket Scoring &amp; Tournament Control</h1>
+        <p>
+          Create teams and squads once in MySQL, register automatically for tournaments, generate verified fixtures,
+          select Playing XI from registered rosters, and score every legal and extra delivery live.
+        </p>
+        <div class="auth-highlights">
+          <div class="highlight-item">
+            <strong>Unified Player-to-Scorecard Pipeline</strong>
+            Team managers add players once; organizers approve tournament squads; scorers pick Playing XI directly from eligible rosters.
+          </div>
+          <div class="highlight-item">
+            <strong>Audited Live Scoring &amp; NRR Standings</strong>
+            Ball-by-ball updates compute strike rotation, bowler figures, Net Run Rate, points tables, and leaderboards in real time.
+          </div>
+        </div>
+      </div>
+      <div class="muted" style="font-size:13px">
+        Backend Endpoint: <span id="hero-api-url" class="mono"></span>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button type="button" id="tab-login" class="auth-tab active">Sign In</button>
+          <button type="button" id="tab-register" class="auth-tab">Create Account</button>
+        </div>
+
+        <div id="auth-error-banner" class="hidden"></div>
+        <div id="auth-success-banner" class="hidden"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" novalidate>
+          <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label" for="login-email">Email Address</label>
+            <input id="login-email" type="email" class="form-control" placeholder="name@example.com" autocomplete="email" required>
+            <div class="field-error" id="login-email-err"></div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label" for="login-password">Password</label>
+            <div class="password-wrap">
+              <input id="login-password" type="password" class="form-control" placeholder="Enter password" autocomplete="current-password" required>
+              <button type="button" class="toggle-pwd" data-toggle-pwd="login-password">Show</button>
+            </div>
+            <div class="field-error" id="login-password-err"></div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px;flex-wrap:wrap">
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);cursor:pointer">
+              <input id="login-remember" type="checkbox" style="accent-color:var(--primary);width:16px;height:16px">
+              <span>Remember me</span>
+            </label>
+            <button type="button" id="open-forgot-link" class="btn btn-outline btn-sm">Forgot Password</button>
+          </div>
+
+          <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%">Sign In to CricMate</button>
+
+          <div class="auth-footer-links">
+            <span class="muted" style="font-size:13px">New to CricMate?</span>
+            <a href="register.html">Register Here</a>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="hidden" novalidate>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="reg-name">Full Name</label>
+            <input id="reg-name" type="text" class="form-control" placeholder="Rahul Sharma" required>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="reg-email">Email Address</label>
+            <input id="reg-email" type="email" class="form-control" placeholder="rahul@example.com" required>
+          </div>
+          <div class="form-grid" style="margin-bottom:12px">
+            <div class="form-group">
+              <label class="form-label" for="reg-phone">Phone (optional)</label>
+              <input id="reg-phone" type="tel" class="form-control" placeholder="+91 9876543210">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-role">Account Role</label>
+              <select id="reg-role" class="form-control">
+                <option value="ROLE_PLAYER" selected>Cricket Player (Player Portal)</option>
+                <option value="ROLE_VIEWER">Viewer (Player Portal)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="reg-password">Password (min 8 chars)</label>
+            <div class="password-wrap">
+              <input id="reg-password" type="password" class="form-control" placeholder="Strong password" required>
+              <button type="button" class="toggle-pwd" data-toggle-pwd="reg-password">Show</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label" for="reg-confirm-password">Confirm Password</label>
+            <div class="password-wrap">
+              <input id="reg-confirm-password" type="password" class="form-control" placeholder="Re-enter password" required>
+              <button type="button" class="toggle-pwd" data-toggle-pwd="reg-confirm-password">Show</button>
+            </div>
+          </div>
+          <button type="submit" id="register-submit-btn" class="btn btn-primary" style="width:100%">Create Account</button>
+        </form>
+
+        <!-- Forgot / Reset Form -->
+        <form id="forgot-form" class="hidden" novalidate>
+          <h3 style="margin:0 0 8px">Reset Password</h3>
+          <p class="muted" style="font-size:13px;margin:0 0 14px">
+            Request a reset token for your registered email, then set a new password.
+          </p>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="forgot-email">Registered Email</label>
+            <input id="forgot-email" type="email" class="form-control" placeholder="name@example.com">
+          </div>
+          <button type="button" id="request-reset-btn" class="btn btn-secondary btn-sm" style="margin-bottom:14px">Request Reset Token</button>
+
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="reset-token">Reset Token</label>
+            <input id="reset-token" type="text" class="form-control" placeholder="Paste reset token">
+          </div>
+          <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label" for="reset-new-password">New Password</label>
+            <div class="password-wrap">
+              <input id="reset-new-password" type="password" class="form-control" placeholder="Min 8 chars">
+              <button type="button" class="toggle-pwd" data-toggle-pwd="reset-new-password">Show</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button type="submit" id="confirm-reset-btn" class="btn btn-primary" style="flex:1">Reset Password</button>
+            <button type="button" id="back-to-login-btn" class="btn btn-outline">Back</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

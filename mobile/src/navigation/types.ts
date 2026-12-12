@@ -1,0 +1,44 @@
+export type MainTabParamList = {
+  HomeTab: undefined;
+  TeamsTab: undefined;
+  TournamentsTab: undefined;
+  HistoryTab: undefined;
+  ProfileTab: undefined;
+};
+
+export type RootStackParamList = {
+  Splash: undefined;
+  Login: undefined;
+  Register: undefined;
+  ForgotPassword: undefined;
+  MainTabs: undefined;
+  UserProfile: undefined;
+  CreateTeam: undefined;
+  TeamList: undefined;
+  TeamDetails: { teamId: number };
+  AddPlayer: { teamId: number };
+  EditPlayer: { playerId: number; teamId: number };
+  PlayerProfile: { playerId: number };
+  CreateTournament: undefined;
+  TournamentList: undefined;
+  TournamentDetails: { tournamentId: number };
+  RegisterTeam: { tournamentId: number };
+  RegisteredTeams: { tournamentId: number };
+  TournamentSquad: { tournamentId: number; teamId: number; teamName: string };
+  FixtureList: { tournamentId: number };
+  FixtureDetails: { matchId: number };
+  PlayingXISelection: { matchId: number };
+  TossSelection: { matchId: number };
+  LiveScoring: { matchId: number };
+  LiveScorecard: { matchId: number };
+  FullMatchScorecard: { matchId: number };
+  PointsTable: { tournamentId: number };
+  PlayerLeaderboard: { tournamentId: number };
+  SemiFinal: { tournamentId: number };
+  Final: { tournamentId: number };
+  WinnerAnnouncement: { tournamentId: number };
+  MatchHistory: { tournamentId?: number };
+  Notifications: undefined;
+  Settings: undefined;
+  AdminUsers: undefined;
+};

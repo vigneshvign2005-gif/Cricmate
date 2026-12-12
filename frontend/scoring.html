@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Scoring Console | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/scoring.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label class="form-label" for="scoring-match-select" style="margin:0">Match:</label>
+            <select id="scoring-match-select" class="form-control" style="min-width:290px"></select>
+          </div>
+          <div class="toolbar-group">
+            <a id="open-live-card-link" href="scorecard.html" class="btn btn-secondary btn-sm">Full Scorecard</a>
+            <button type="button" id="open-correction-btn" class="btn btn-warning btn-sm hidden">Audit Correction</button>
+          </div>
+        </div>
+
+        <div id="scoring-main-container"></div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <!-- Wicket Modal -->
+  <div id="wicket-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Record Wicket</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-wicket-modal">&times;</button>
+      </div>
+      <form id="wicket-form" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="wkt-type">Dismissal Type</label>
+          <select id="wkt-type" class="form-control">
+            <option value="BOWLED">Bowled</option>
+            <option value="CAUGHT">Caught</option>
+            <option value="LBW">LBW</option>
+            <option value="RUN_OUT">Run Out</option>
+            <option value="STUMPED">Stumped</option>
+            <option value="HIT_WICKET">Hit Wicket</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wkt-dismissed">Dismissed Batter</label>
+          <select id="wkt-dismissed" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wkt-fielder">Fielder / Keeper (if applicable)</label>
+          <select id="wkt-fielder" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wkt-runs">Bat Runs Completed Before Wicket</label>
+          <input id="wkt-runs" type="number" min="0" max="6" value="0" class="form-control">
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="wkt-next-batter">Next Batter (from Playing XI)</label>
+          <select id="wkt-next-batter" class="form-control"></select>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-wicket-modal">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="submit-wicket-btn">Confirm Wicket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Active Players / Bowler Change Modal -->
+  <div id="players-change-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Set Active Batters &amp; Bowler</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-change-modal">&times;</button>
+      </div>
+      <form id="change-players-form" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="chg-striker">Striker</label>
+          <select id="chg-striker" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="chg-non-striker">Non-Striker</label>
+          <select id="chg-non-striker" class="form-control"></select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="chg-bowler">Current Bowler</label>
+          <select id="chg-bowler" class="form-control"></select>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-change-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-change-btn">Update Players</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Audited Score Correction Modal -->
+  <div id="correction-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Audited Score Correction</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-corr-modal">&times;</button>
+      </div>
+      <form id="correction-form" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="corr-delivery">Select Delivery</label>
+          <select id="corr-delivery" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="corr-bat-runs">Corrected Bat Runs</label>
+          <input id="corr-bat-runs" type="number" min="0" max="6" value="0" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="corr-extra-type">Extra Type</label>
+          <select id="corr-extra-type" class="form-control">
+            <option value="NONE">None</option>
+            <option value="WIDE">Wide</option>
+            <option value="NO_BALL">No Ball</option>
+            <option value="BYE">Bye</option>
+            <option value="LEG_BYE">Leg Bye</option>
+            <option value="PENALTY">Penalty</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="corr-extra-runs">Extra Runs</label>
+          <input id="corr-extra-runs" type="number" min="0" max="10" value="0" class="form-control">
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="corr-reason">Audit Reason *</label>
+          <input id="corr-reason" type="text" class="form-control" required placeholder="Boundary misrecorded">
+        </div>
+        <div class="form-group full">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input id="corr-delete" type="checkbox">
+            <span>Soft-delete delivery completely instead of modifying runs</span>
+          </label>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-corr-modal">Cancel</button>
+          <button type="submit" class="btn btn-warning" id="submit-corr-btn">Apply Audited Correction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/scoring.js"></script>
+</body>
+</html>

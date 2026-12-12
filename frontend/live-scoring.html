@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Match Scoring | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/scoring.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label class="form-label" for="scoring-tourn-select" style="margin:0">Tournament:</label>
+            <select id="scoring-tourn-select" class="form-control" style="min-width:190px;width:auto">
+              <option value="">All Tournaments</option>
+            </select>
+            <label class="form-label" for="scoring-match-select" style="margin:0">Match:</label>
+            <select id="scoring-match-select" class="form-control" style="min-width:250px;width:auto"></select>
+          </div>
+          <div class="toolbar-group">
+            <a id="open-live-card-link" href="scorecard.html" class="btn btn-secondary btn-sm">Full Scorecard</a>
+            <button type="button" id="open-correction-btn" class="btn btn-warning btn-sm hidden">Audit Correction</button>
+          </div>
+        </div>
+
+        <div id="scoring-subnav" class="tabs" style="margin-bottom:14px;flex-wrap:wrap"></div>
+        <div id="scoring-main-container"></div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <!-- Wicket Modal -->
+  <div id="wicket-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Record Wicket</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-wicket-modal">&times;</button>
+      </div>
+      <form id="wicket-form" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="wkt-type">Dismissal Type</label>
+          <select id="wkt-type" class="form-control">
+            <option value="BOWLED">Bowled</option>
+            <option value="CAUGHT">Caught</option>
+            <option value="LBW">LBW</option>
+            <option value="RUN_OUT">Run Out</option>
+            <option value="STUMPED">Stumped</option>
+            <option value="HIT_WICKET">Hit Wicket</option>
+            <option value="OBSTRUCTING_THE_FIELD">Obstructing the Field</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wkt-dismissed">Dismissed Batter</label>
+          <select id="wkt-dismissed" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wkt-fielder">Fielder / Keeper</label>
+          <select id="wkt-fielder" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wkt-runs">Bat Runs Before Wicket</label>
+          <input id="wkt-runs" type="number" min="0" max="6" value="0" class="form-control">
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="wkt-next-batter">Next Batter (from Playing XI)</label>
+          <select id="wkt-next-batter" class="form-control"></select>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-wicket-modal">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="submit-wicket-btn">Confirm Wicket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Active Players Modal -->
+  <div id="players-change-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Set Active Batters &amp; Bowler</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-change-modal">&times;</button>
+      </div>
+      <form id="change-players-form" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="chg-striker">Striker</label>
+          <select id="chg-striker" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="chg-non-striker">Non-Striker</label>
+          <select id="chg-non-striker" class="form-control"></select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="chg-bowler">Current Bowler</label>
+          <select id="chg-bowler" class="form-control"></select>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-change-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-change-btn">Update Players</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Next Bowler Selection Modal -->
+  <div id="next-bowler-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:700px;max-height:88vh;overflow-y:auto">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="next-bowler-modal-title">Select Next Over Bowler</h3>
+          <p class="muted" id="next-bowler-modal-subtitle" style="margin:2px 0 0;font-size:12.5px">Previous over bowler cannot bowl consecutive overs</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="close-next-bowler-modal">&times;</button>
+      </div>
+      <div id="next-bowler-error" class="hidden"></div>
+      <div id="next-bowler-list" style="display:grid;gap:8px;margin-bottom:14px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn btn-outline btn-sm" id="undo-from-bowler-modal">Undo 6th Ball</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-outline" id="cancel-next-bowler-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="confirm-next-bowler-btn" disabled>CONFIRM BOWLER</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audit Correction Modal -->
+  <div id="correction-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Audited Score Correction</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-corr-modal">&times;</button>
+      </div>
+      <form id="correction-form" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="corr-delivery">Select Delivery</label>
+          <select id="corr-delivery" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="corr-bat-runs">Corrected Bat Runs</label>
+          <input id="corr-bat-runs" type="number" min="0" max="6" value="0" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="corr-extra-type">Extra Type</label>
+          <select id="corr-extra-type" class="form-control">
+            <option value="NONE">None</option>
+            <option value="WIDE">Wide</option>
+            <option value="NO_BALL">No Ball</option>
+            <option value="BYE">Bye</option>
+            <option value="LEG_BYE">Leg Bye</option>
+            <option value="PENALTY">Penalty</option>
+          </select>
+        </div>
+        <div class="form-group"># MASTER PROMPT – FIX ADMIN AND PLAYER PORTAL PAGES
+
+I want you to inspect and fix the existing CricMate cricket scoreboard web application.
+
+**Main Goal:** Make every Admin Portal and Player Portal page fully functional and connected to real application data. Do not create static designs or dummy data. Every page must display actual data from the existing application.
+
+## 1. ADMIN PORTAL – FIX ALL PAGES
+
+Make the following Admin Portal pages fully functional:
+
+### A. Scorecard
+- Display all completed and ongoing match scorecards.
+- Show batting scorecard:
+  - Player Name
+  - Runs
+  - Balls
+  - Fours
+  - Sixes
+  - Strike Rate
+  - Dismissal Details
+- Show bowling scorecard:
+  - Bowler Name
+  - Overs
+  - Maidens
+  - Runs
+  - Wickets
+  - Economy
+- Display extras, fall of wickets, total score and innings details.
+- Automatically update scorecards from ball-by-ball scoring.
+
+### B. Match Results
+- Display all completed matches.
+- Show Team A and Team B.
+- Show final scores and overs.
+- Display winner, losing team and winning margin.
+- Support Tie and No Result.
+- Add a View Full Scorecard button.
+- Automatically generate results when a match is completed.
+
+### C. Points Table
+- Display tournament-wise points tables.
+- Show:
+  - Position
+  - Team Name
+  - Matches Played (P)
+  - Won (W)
+  - Lost (L)
+  - Tied (T)
+  - No Result (NR)
+  - Points (Pts)
+  - Net Run Rate (NRR)
+- Automatically calculate points based on tournament rules.
+- Update rankings after every completed match.
+- Sort teams by points and then NRR.
+- Do not include teams that are not registered and approved for that tournament.
+
+### D. Performance Analysis
+- Display overall player performance.
+- Batting statistics: Total Runs, Matches, Average, Strike Rate, Highest Score, Fours and Sixes.
+- Bowling statistics: Wickets, Overs, Runs Conceded, Economy and Best Bowling.
+- Display team performance statistics.
+- Allow filtering by tournament, team and player.
+- Calculate all statistics from actual match scorecards.
+
+### E. Match History
+- Display all matches with their status:
+  - Scheduled
+  - Live
+  - Completed
+  - Cancelled
+- Show match date, tournament, teams and venue.
+- Add View Match Details and View Scorecard buttons.
+- Filter by tournament, team and match status.
+
+## 2. PLAYER PORTAL – FIX ALL PAGES
+
+Make the following four Player Portal pages fully functional.
+
+### 19. My Performance
+Display the logged-in player's actual performance.
+
+Show:
+- Player Name
+- Team Name
+- Matches Played
+- Total Runs
+- Highest Score
+- Batting Average
+- Strike Rate
+- Fours
+- Sixes
+- Wickets
+- Bowling Economy
+- Best Bowling
+
+Requirements:
+- Fetch data using the logged-in player's ID.
+- Show only that player's statistics.
+- Update automatically after each completed match.
+- Do not display another player's statistics.
+
+### 20. Team Performance
+Display the logged-in player's team performance.
+
+Show:
+- Team Name and Logo
+- Matches Played
+- Matches Won
+- Matches Lost
+- Total Runs
+- Total Wickets
+- Team Run Rate
+- Recent Match Performance
+- Top Batsman
+- Top Bowler
+
+Requirements:
+- Fetch data using the logged-in player's team ID.
+- Display only that player's team statistics.
+- Update automatically when a match is completed.
+
+### 21. Match Results
+Display completed match results involving the logged-in player's team.
+
+Show:
+- Match Date
+- Tournament Name
+- My Team
+- Opponent Team
+- Final Score
+- Match Result
+- Winning Margin
+- View Scorecard button
+
+Requirements:
+- Display only matches involving the player's team.
+- View Scorecard must open the correct match scorecard.
+- Show a proper empty state if no matches are completed.
+
+### 22. Points Table
+Display the points table for tournaments in which the player's team is registered and approved.
+
+Show:
+- Position
+- Team Name
+- Played
+- Won
+- Lost
+- Tied
+- No Result
+- Points
+- Net Run Rate (NRR)
+
+Requirements:
+- Display the complete points table for the relevant tournament.
+- Highlight the logged-in player's team.
+- Automatically update after completed matches.
+- Provide a tournament selection dropdown if the player is registered in multiple tournaments.
+
+## 3. DATA CONNECTION – VERY IMPORTANT
+
+Connect all pages to the same existing application data.
+
+Use the current project technology and existing data storage. Do not change the technology stack.
+
+Ensure these relationships work correctly:
+
+- Match ID → Match details
+- Team ID → Team details
+- Player ID → Player details
+- Tournament ID → Tournament details
+- Scorecard → Ball-by-ball scoring records
+- Match Results → Completed match records
+- Points Table → Approved tournament teams and completed match results
+- Performance Analysis → Actual batting and bowling scorecards
+
+Do not use hardcoded values or mock data.
+
+If the project currently uses sessionStorage, use the existing sessionStorage data structure consistently. Do not introduce a new database or storage system.
+
+## 4. NAVIGATION AND BUTTON FUNCTIONALITY
+
+- Every Admin sidebar menu item must open its correct page.
+- Every Player sidebar menu item must open its correct page.
+- Fix broken routes, incorrect links and JavaScript navigation errors.
+- Make every View Scorecard and View Details button work.
+- Add proper loading, empty and error states.
+- Prevent blank pages and undefined data.
+- Maintain login-based access permissions.
+
+## 5. CRICKET CALCULATION RULES
+
+- Only legal deliveries count toward overs.
+- Wide and No Ball do not count as legal balls.
+- Bye and Leg Bye count as legal deliveries.
+- Do not charge Bye and Leg Bye runs to the bowler.
+- Calculate batting average, strike rate and bowling economy correctly.
+- Calculate NRR using tournament rules and applicable innings data.
+- Handle all-out innings, tied matches and no-result matches correctly.
+- Do not update points for incomplete or live matches.
+
+## 6. TESTING REQUIREMENTS
+
+Test the complete workflow:
+
+1. Admin creates a tournament.
+2. Player creates a team and adds players.
+3. Player registers the team.
+4. Admin approves the registration.
+5. Admin creates fixtures and selects playing XI.
+6. Admin enters ball-by-ball scores.
+7. Match scorecard updates automatically.
+8. Admin completes the match.
+9. Match Results page displays the correct result.
+10. Points Table updates automatically.
+11. Admin Performance Analysis displays actual statistics.
+12. Match History displays the completed match.
+13. Player My Performance displays their own statistics.
+14. Player Team Performance displays their team statistics.
+15. Player Match Results displays their team's results.
+16. Player Points Table displays the correct tournament standings.
+
+## 7. STRICT INSTRUCTIONS
+
+- First inspect the existing source code and identify the actual errors.
+- Fix the existing implementation instead of creating duplicate pages.
+- Do not redesign the entire application.
+- Do not modify unrelated working modules.
+- Do not remove existing real user data.
+- Do not add mock or dummy data.
+- Do not leave buttons with empty click handlers.
+- Do not use static HTML tables instead of real data.
+- Preserve the existing white-and-green theme.
+- Keep the UI responsive on desktop and mobile.
+
+**FINAL EXPECTATION:** All five Admin pages and all four Player pages must work correctly, use real application data, and update automatically when Admin enters and completes match scores.**
+
+          <label class="form-label" for="corr-extra-runs">Extra Runs</label>
+          <input id="corr-extra-runs" type="number" min="0" max="10" value="0" class="form-control">
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="corr-reason">Audit Reason *</label>
+          <input id="corr-reason" type="text" class="form-control" required placeholder="Boundary misrecorded">
+        </div>
+        <div class="form-group full">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input id="corr-delete" type="checkbox">
+            <span>Soft-delete delivery completely instead of modifying runs</span>
+          </label>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-corr-modal">Cancel</button>
+          <button type="submit" class="btn btn-warning" id="submit-corr-btn">Apply Audited Correction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/scoring.js"></script>
+</body>
+</html>

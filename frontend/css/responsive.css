@@ -1,0 +1,327 @@
+/* Responsive Breakpoints (White & Green Theme)
+   Covers: 1440px+, 1024px-1439px, 768px-1023px (Tablet), 480px-767px (Mobile), 320px-479px (Small Mobile)
+*/
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body.drawer-open {
+  overflow: hidden;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-backdrop {
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.modal {
+  max-height: 92vh;
+  overflow-y: auto;
+  width: 100%;
+}
+
+/* Large Desktop (1440px+) */
+@media (min-width: 1440px) {
+  .page-content {
+    max-width: 1520px;
+    margin: 0 auto;
+    width: 100%;
+  }
+}
+
+/* Desktop / Laptop & Tablet Landscape (1024px - 1180px) */
+@media (max-width: 1180px) {
+  .kpi-grid,
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid-3,
+  .scoring-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tablet Portrait & Landscape (768px - 1023px) */
+@media (max-width: 1023px) {
+  .grid-2,
+  .form-grid,
+  .active-players-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-shell,
+  .auth-layout {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Mobile & Small Mobile (<= 767px) */
+@media (max-width: 767px) {
+  .sidebar {
+    width: 240px !important;
+    transform: translateX(-100%);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  /* Ensure full labels show inside mobile slide-out drawer even if desktop was collapsed */
+  body.sidebar-collapsed .sidebar.open .brand-text,
+  body.sidebar-collapsed .sidebar.open .sidebar-cta-wrap,
+  body.sidebar-collapsed .sidebar.open .nav-section-label,
+  body.sidebar-collapsed .sidebar.open .nav-link span,
+  body.sidebar-collapsed .sidebar.open .sidebar-footer {
+    display: block;
+  }
+
+  body.sidebar-collapsed .sidebar.open .sidebar-brand {
+    display: flex;
+  }
+
+  body.sidebar-collapsed .sidebar.open .sidebar-header-row {
+    justify-content: space-between;
+    padding: 12px 12px 10px;
+  }
+
+  body.sidebar-collapsed .sidebar.open .nav-link {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+
+  body.sidebar-collapsed .main-area,
+  .main-area {
+    margin-left: 0 !important;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #sidebar-collapse-btn {
+    display: none;
+  }
+
+  .sidebar-overlay.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 35;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .topbar-title {
+    font-size: clamp(15px, 4vw, 18px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    gap: 8px;
+  }
+
+  .topbar-health-pill,
+  .topbar-actions #api-health-pill {
+    display: none;
+  }
+
+  .topbar-icon-btn,
+  .topbar-avatar-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .page-content {
+    padding: 12px;
+  }
+
+  /* Two-column compact mobile dashboard cards */
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .kpi-card {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+  }
+
+  .kpi-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+    border-radius: 7px;
+  }
+
+  .kpi-value {
+    margin-top: 6px;
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  #pl-kpi-team {
+    font-size: 15px !important;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .kpi-meta {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .toolbar-group {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .toolbar .form-control,
+  .toolbar select,
+  .toolbar input[type="search"],
+  .toolbar input[type="date"] {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100%;
+  }
+
+  .tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .scoring-pad {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .runs-keypad {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .score-big {
+    font-size: 30px;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    min-height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    z-index: 32;
+  }
+
+  .mobile-bottom-nav a.bottom-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 42px;
+    margin: 0 auto;
+    border-radius: 12px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.18s ease, background-color 0.18s ease, transform 0.14s ease;
+  }
+
+  .mobile-bottom-nav a.bottom-nav-item:active {
+    transform: scale(0.94);
+  }
+
+  .mobile-bottom-nav a.bottom-nav-item.active {
+    color: #008f50;
+    background: #e8f7ef;
+  }
+
+  .bottom-nav-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
+}
+
+/* Small Mobile (320px - 479px) */
+@media (max-width: 479px) {
+  .kpi-grid {
+    gap: 8px;
+  }
+
+  .kpi-card {
+    padding: 10px;
+  }
+
+  .page-content {
+    padding: 10px;
+  }
+
+  .modal {
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  .btn {
+    min-height: 40px;
+  }
+}
+
+/* Ultra-narrow fallback (< 320px) */
+@media (max-width: 319px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Players &amp; Team Squad | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="tabs" style="margin-bottom:14px">
+          <a href="teams.html" class="tab-btn">All Teams</a>
+          <a href="players.html" class="tab-btn active">All Players</a>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label class="form-label" for="players-team-select" style="margin:0">Team:</label>
+            <select id="players-team-select" class="form-control" style="min-width:220px;width:auto"></select>
+            <input id="player-search-input" type="search" class="form-control" placeholder="Search player..." style="min-width:170px;width:auto">
+            <select id="player-role-filter" class="form-control" style="width:auto">
+              <option value="">All Roles</option>
+              <option value="BATSMAN">Batsman</option>
+              <option value="BOWLER">Bowler</option>
+              <option value="ALL_ROUNDER">All-Rounder</option>
+              <option value="WICKETKEEPER">Wicket Keeper</option>
+            </select>
+            <a href="teams.html" class="btn btn-outline btn-sm">&larr; My Teams</a>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" id="open-existing-player-btn" class="btn btn-secondary">Select Existing Player</button>
+            <button type="button" id="open-add-player-btn" class="btn btn-primary">+ Add New Player</button>
+          </div>
+        </div>
+
+        <div class="section-grid grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Team Squad</h2>
+                <p class="card-subtitle">Complete team squad saved in browser sessionStorage</p>
+              </div>
+            </div>
+            <div id="players-list-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="player-stats-title">Player Career Profile</h2>
+                <p class="card-subtitle" id="player-stats-subtitle">Select a player to inspect batting, bowling &amp; fielding records</p>
+              </div>
+              <div id="player-actions-wrap" class="toolbar-group"></div>
+            </div>
+            <div id="player-stats-wrap"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <!-- Add / Edit New Player Modal -->
+  <div id="player-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="player-modal-title">Add New Player</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-player-modal">&times;</button>
+      </div>
+      <form id="player-form" class="form-grid">
+        <input type="hidden" id="player-edit-id">
+        <div class="form-group full">
+          <label class="form-label" for="player-team-select">Select Team *</label>
+          <select id="player-team-select" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-name">Player Name *</label>
+          <input id="player-name" type="text" class="form-control" required placeholder="Virat Sharma">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-jersey">Jersey Number *</label>
+          <input id="player-jersey" type="number" min="0" max="999" class="form-control" required placeholder="18">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-age">Age</label>
+          <input id="player-age" type="number" min="10" max="70" class="form-control" placeholder="24">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-country">Country</label>
+          <input id="player-country" type="text" class="form-control" placeholder="India">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-role">Role *</label>
+          <select id="player-role" class="form-control">
+            <option value="BATSMAN">Batsman</option>
+            <option value="BOWLER">Bowler</option>
+            <option value="ALL_ROUNDER">All-Rounder</option>
+            <option value="WICKETKEEPER">Wicket Keeper</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-bat">Batting Style</label>
+          <select id="player-bat" class="form-control">
+            <option value="RIGHT_HANDED">Right Handed</option>
+            <option value="LEFT_HANDED">Left Handed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-bowl">Bowling Style</label>
+          <select id="player-bowl" class="form-control">
+            <option value="NONE">None</option>
+            <option value="RIGHT_ARM_FAST">Right Arm Fast</option>
+            <option value="RIGHT_ARM_MEDIUM">Right Arm Medium</option>
+            <option value="LEFT_ARM_FAST">Left Arm Fast</option>
+            <option value="RIGHT_ARM_OFF_SPIN">Right Arm Off Spin</option>
+            <option value="RIGHT_ARM_LEG_SPIN">Right Arm Leg Spin</option>
+            <option value="LEFT_ARM_ORTHODOX">Left Arm Orthodox</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-photo-file">Profile Photo Upload</label>
+          <input id="player-photo-file" type="file" accept="image/*" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="player-photo">Or Photo URL</label>
+          <input id="player-photo" type="url" class="form-control" placeholder="https://...">
+        </div>
+        <div class="form-group full">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input id="player-wk" type="checkbox">
+            <span>Designated Wicketkeeper</span>
+          </label>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-player-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-player-btn">Save Player</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Select Existing Player Modal -->
+  <div id="existing-player-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Existing Player to Team</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-existing-modal">&times;</button>
+      </div>
+      <form id="existing-player-form" class="form-grid">
+        <div class="form-group full">
+          <label class="form-label" for="existing-player-select">Select Registered Player</label>
+          <select id="existing-player-select" class="form-control"></select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="existing-player-jersey">Jersey Number in This Team (optional)</label>
+          <input id="existing-player-jersey" type="number" min="0" max="999" class="form-control" placeholder="Leave blank to keep existing">
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-existing-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="attach-existing-btn">Add to Team Squad</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/players.js"></script>
+</body>
+</html>

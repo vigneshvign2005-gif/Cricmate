@@ -1,0 +1,91 @@
+const path = require('path');
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
+const config = require('./config/env');
+const db = require('./config/db');
+const errorHandler = require('./middleware/errorHandler');
+const authRoutes = require('./routes/authRoutes');
+const teamPlayerRoutes = require('./routes/teamPlayerRoutes');
+const tournamentRoutes = require('./routes/tournamentRoutes');
+const matchScoringRoutes = require('./routes/matchScoringRoutes');
+
+const app = express();
+
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || config.corsAllowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      if (config.nodeEnv !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked origin: ${origin}`));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
+
+app.use(express.json({ limit: '4mb' }));
+app.use(express.urlencoded({ extended: true, limit: '4mb' }));
+app.use(cookieParser());
+
+app.get('/api/health', (req, res) => {
+  const connected = db.isDatabaseConnected();
+  res.status(200).json({
+    success: true,
+    message: 'CricMate API is running',
+    status: 'UP',
+    application: 'CricMate',
+    database: connected ? 'connected' : 'disconnected',
+  });
+});
+
+app.use('/api', async (req, res, next) => {
+  if (req.path === '/health') return next();
+  if (!db.isDatabaseConnected()) {
+    try {
+      await db.connectDB();
+    } catch (err) {
+      return res.status(503).json({
+        success: false,
+        code: 'DATABASE_UNAVAILABLE',
+        message:
+          'MongoDB is not connected. Add your current IP to MongoDB Atlas Network Access (or start local MongoDB) and retry.',
+      });
+    }
+  }
+  return next();
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api', teamPlayerRoutes);
+app.use('/api/tournaments', tournamentRoutes);
+app.use('/api', matchScoringRoutes);
+
+// Serve HTML5 frontend statically
+const frontendDir = path.join(__dirname, '..', 'frontend');
+app.use(express.static(frontendDir));
+
+app.use('/api/*', (req, res) => {
+  res.status(404).json({
+    success: false,
+    code: 'NOT_FOUND',
+    message: `API endpoint not found: ${req.method} ${req.originalUrl}`,
+  });
+});
+
+app.use(errorHandler);
+
+module.exports = app;

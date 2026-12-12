@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <section class="kpi-grid" style="margin-bottom:20px">
+          <a href="teams.html" class="kpi-card" style="text-decoration:none;color:inherit">
+            <div class="kpi-label"><span>Total Teams</span><span class="kpi-icon">TM</span></div>
+            <div class="kpi-value" id="kpi-teams-count">0</div>
+            <div class="kpi-meta">Open Teams &rarr;</div>
+          </a>
+
+          <a href="tournaments.html" class="kpi-card" style="text-decoration:none;color:inherit">
+            <div class="kpi-label"><span>Total Tournaments</span><span class="kpi-icon">TR</span></div>
+            <div class="kpi-value" id="kpi-tournaments-count">0</div>
+            <div class="kpi-meta">Open Tournaments &rarr;</div>
+          </a>
+
+          <a href="live-scoring.html" class="kpi-card" style="text-decoration:none;color:inherit">
+            <div class="kpi-label"><span>Live Matches</span><span class="kpi-icon">LV</span></div>
+            <div class="kpi-value" id="kpi-live-count">0</div>
+            <div class="kpi-meta">Open Live Scoring &rarr;</div>
+          </a>
+
+          <a href="history.html" class="kpi-card" style="text-decoration:none;color:inherit">
+            <div class="kpi-label"><span>Completed Matches</span><span class="kpi-icon">CM</span></div>
+            <div class="kpi-value" id="kpi-completed-count">0</div>
+            <div class="kpi-meta">Open Match History &rarr;</div>
+          </a>
+        </section>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Match Results</h2>
+              <p class="card-subtitle">Latest completed matches — click any result to view its full scorecard</p>
+            </div>
+            <button type="button" id="refresh-dashboard-btn" class="btn btn-outline btn-sm">Refresh</button>
+          </div>
+          <div id="admin-results-wrap"></div>
+        </div>
+      </main>
+    </div>
+
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

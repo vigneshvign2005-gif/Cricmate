@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Match History &amp; Winner Announcements | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="tabs" style="margin-bottom:14px">
+          <a href="scorecard.html" class="tab-btn">Scorecards</a>
+          <a href="results.html" class="tab-btn">Match Results</a>
+          <a href="points-table.html" class="tab-btn">Points Table</a>
+          <a href="leaderboard.html" class="tab-btn">Performance Analytics</a>
+          <a href="history.html" class="tab-btn active">Match History</a>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label class="form-label" for="hist-tourn-filter" style="margin:0">Tournament:</label>
+            <select id="hist-tourn-filter" class="form-control" style="min-width:200px;width:auto">
+              <option value="">All Tournaments</option>
+            </select>
+            <select id="hist-team-filter" class="form-control" style="width:auto">
+              <option value="">All Teams</option>
+            </select>
+            <select id="hist-status-filter" class="form-control" style="width:auto">
+              <option value="">All Statuses</option>
+              <option value="SCHEDULED">Scheduled</option>
+              <option value="LIVE">Live</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="ABANDONED">Cancelled</option>
+            </select>
+            <input id="hist-date-filter" type="date" class="form-control" style="width:auto">
+            <input id="hist-search-input" type="search" class="form-control" placeholder="Search match..." style="min-width:170px;width:auto">
+          </div>
+        </div>
+
+        <div id="tournament-winner-wrap"></div>
+
+        <div class="section-grid grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Completed Match History</h2>
+                <p class="card-subtitle">Select any match to inspect final scorecard &amp; score correction audit log</p>
+              </div>
+            </div>
+            <div id="history-list-wrap" style="display:grid;gap:12px"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="hist-detail-title">Historical Scorecard &amp; Audit</h2>
+                <p class="card-subtitle" id="hist-detail-subtitle">Choose a completed match</p>
+              </div>
+              <div class="toolbar-group">
+                <button type="button" id="hist-download-btn" class="btn btn-outline btn-sm hidden">Download Details</button>
+                <a id="hist-full-sc-link" href="scorecard.html" class="btn btn-secondary btn-sm hidden">Open Full View</a>
+              </div>
+            </div>
+            <div id="history-detail-wrap"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/history.js"></script>
+</body>
+</html>

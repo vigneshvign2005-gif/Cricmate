@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tournament Details | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <a href="tournaments.html" class="btn btn-outline btn-sm">&larr; All Tournaments</a>
+            <select id="td-tourn-select" class="form-control" style="min-width:260px"></select>
+          </div>
+          <div id="tourn-detail-actions" class="toolbar-group"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="tourn-detail-title">Tournament Details</h2>
+              <p class="card-subtitle" id="tourn-detail-subtitle">Rules, registered teams &amp; tournament squads</p>
+            </div>
+          </div>
+          <div id="tourn-detail-wrap"></div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <!-- Team Registration Modal -->
+  <div id="register-team-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Register Team &amp; Squad</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-reg-modal">&times;</button>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label class="form-label" for="reg-team-select">Select Your Team</label>
+        <select id="reg-team-select" class="form-control"></select>
+      </div>
+      <div id="eligible-squad-preview"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+        <button type="button" class="btn btn-outline" id="cancel-reg-modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="submit-reg-btn">Submit Tournament Registration</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    (async function initTournamentDetailsPage() {
+      const { qs, escapeHtml, getParam, renderAppShell, renderErrorBanner, renderLoading, renderEmpty, setButtonLoading, showToast, hasAnyRole, statusBadge, formatDate } = window.CricMateUtils;
+      const api = window.CricMateAPI;
+      const errorEl = qs('#page-error');
+
+      let user;
+      try {
+        user = await api.ensureSession({ redirectOnFail: true });
+        if (!user) return;
+      } catch (err) {
+        renderErrorBanner(errorEl, err, () => window.location.reload());
+        return;
+      }
+
+      renderAppShell({
+        activeKey: 'tournaments',
+        pageTitle: 'Tournament Details',
+        user,
+        onLogout: async () => {
+          await api.auth.logout().catch(() => {});
+          api.setSocketToken('');
+          window.location.replace('login.html');
+        },
+      });
+      api.updateHealthBadge();
+
+      const selectEl = qs('#td-tourn-select');
+      const regModal = qs('#register-team-modal');
+      qs('#close-reg-modal').addEventListener('click', () => regModal.classList.remove('open'));
+      qs('#cancel-reg-modal').addEventListener('click', () => regModal.classList.remove('open'));
+
+      async function loadDetail(tournId) {
+        const wrap = qs('#tourn-detail-wrap');
+        const actionsEl = qs('#tourn-detail-actions');
+        renderLoading(wrap, 'Loading tournament details...');
+        try {
+          const [tRes, rRes] = await Promise.all([api.tournaments.get(tournId), api.tournaments.listRegistrations(tournId)]);
+          const t = tRes.data;
+          const regs = rRes.data || [];
+          const isOrg = hasAnyRole(user, ['ROLE_ADMIN']) || String(t.organizerUserId) === String(user.id);
+          const canReg = hasAnyRole(user, ['ROLE_TEAM_MANAGER', 'ROLE_ORGANIZER', 'ROLE_ADMIN']);
+
+          qs('#tourn-detail-title').textContent = t.name;
+          qs('#tourn-detail-subtitle').textContent = `${t.format} • ${t.oversPerInnings} overs • ${formatDate(t.startDate)} to ${formatDate(t.endDate)}`;
+          actionsEl.innerHTML = `
+            <a href="fixtures.html?tournamentId=${t.id}" class="btn btn-secondary btn-sm">Fixtures</a>
+            <a href="points-table.html?tournamentId=${t.id}" class="btn btn-outline btn-sm">Points Table</a>
+            <a href="leaderboard.html?tournamentId=${t.id}" class="btn btn-outline btn-sm">Leaderboard</a>
+            ${canReg ? '<button type="button" class="btn btn-primary btn-sm" id="td-open-reg-btn">Register Team</button>' : ''}
+          `;
+
+          const regBtn = qs('#td-open-reg-btn');
+          if (regBtn) {
+            regBtn.addEventListener('click', async () => {
+              regModal.classList.add('open');
+              const tSelect = qs('#reg-team-select');
+              const teams = (await api.teams.list({ mine: true })).data || [];
+              tSelect.innerHTML = teams.map((tm) => `<option value="${tm.id}">${escapeHtml(tm.name)} (${tm.playerCount ?? 0} players)</option>`).join('');
+              const preview = async () => {
+                if (!tSelect.value) return;
+                const pRes = await api.tournaments.eligiblePreview(t.id, tSelect.value);
+                const players = pRes.data?.existingTeamPlayers || [];
+                qs('#eligible-squad-preview').innerHTML = `<div class="squad-checklist">${players.map((p) => `<label class="player-check-item selected"><input type="checkbox" name="td-reg-p" value="${p.id}" checked><span>${escapeHtml(p.fullName)} (#${p.jerseyNumber})</span></label>`).join('')}</div>`;
+              };
+              tSelect.onchange = preview;
+              await preview();
+              qs('#submit-reg-btn').onclick = async () => {
+                const playerIds = Array.from(document.querySelectorAll('input[name="td-reg-p"]:checked')).map((el) => String(el.value));
+                await api.tournaments.registerTeam(t.id, { teamId: String(tSelect.value), playerIds });
+                regModal.classList.remove('open');
+                showToast('Team registered.');
+                loadDetail(t.id);
+              };
+            });
+          }
+
+          wrap.innerHTML = regs.length
+            ? regs.map((r) => `
+              <div class="entity-card" style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                  <strong>${escapeHtml(r.teamName)} (${escapeHtml(r.teamShortName)})</strong>
+                  <div style="display:flex;gap:8px;align-items:center">
+                    ${statusBadge(r.registrationStatus)}
+                    ${isOrg && r.registrationStatus === 'PENDING' ? `<button type="button" class="btn btn-primary btn-sm" data-app="${r.registrationId}">Approve</button><button type="button" class="btn btn-danger btn-sm" data-rej="${r.registrationId}">Reject</button>` : ''}
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">${(r.squad || []).map((p) => `<span class="badge badge-slate">${escapeHtml(p.playerName)}</span>`).join('')}</div>
+              </div>`).join('')
+            : '<div class="empty-state"><h4>No Teams Registered</h4><p>Team managers can register teams using their existing players.</p></div>';
+
+          wrap.querySelectorAll('[data-app]').forEach((b) => b.addEventListener('click', async () => {
+            await api.tournaments.approveRegistration(t.id, b.dataset.app, {});
+            showToast('Team registration approved.');
+            loadDetail(t.id);
+          }));
+          wrap.querySelectorAll('[data-rej]').forEach((b) => b.addEventListener('click', async () => {
+            await api.tournaments.rejectRegistration(t.id, b.dataset.rej, {});
+            showToast('Team registration rejected.');
+            loadDetail(t.id);
+          }));
+        } catch (err) {
+          renderErrorBanner(errorEl, err, () => loadDetail(tournId));
+        }
+      }
+
+      try {
+        const res = await api.tournaments.list();
+        const tournaments = res.data || [];
+        if (!tournaments.length) {
+          renderEmpty(qs('#tourn-detail-wrap'), 'No Tournaments', 'Create a tournament first.');
+          return;
+        }
+        const initialId = getParam('tournamentId') ? String(getParam('tournamentId')) : String(tournaments[0].id);
+        selectEl.innerHTML = tournaments.map((t) => `<option value="${t.id}" ${String(t.id) === initialId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('');
+        selectEl.addEventListener('change', () => loadDetail(selectEl.value));
+        loadDetail(selectEl.value);
+      } catch (err) {
+        renderErrorBanner(errorEl, err);
+      }
+    })();
+  </script>
+</body>
+</html>

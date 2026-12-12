@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matches &amp; Schedule | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="tabs" style="margin-bottom:14px">
+          <a href="fixtures.html" class="tab-btn">Fixtures</a>
+          <a href="matches.html" class="tab-btn active">Match Schedule &amp; All Matches</a>
+          <a href="playing-xi.html" class="tab-btn">Playing XI</a>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <select id="match-tourn-filter" class="form-control" style="min-width:200px;width:auto">
+              <option value="">All Tournaments</option>
+            </select>
+            <select id="match-status-filter" class="form-control" style="width:auto">
+              <option value="">All Statuses</option>
+              <option value="SCHEDULED">Scheduled</option>
+              <option value="TOSS_COMPLETED">Toss Done</option>
+              <option value="LIVE">Live</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="ABANDONED">Abandoned</option>
+            </select>
+            <select id="match-team-filter" class="form-control" style="width:auto">
+              <option value="">All Teams</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" id="open-create-match-btn" class="btn btn-primary">+ Create Match</button>
+            <a href="fixtures.html" class="btn btn-outline">Fixtures &amp; Playing XI</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">All Matches</h2>
+              <p class="card-subtitle">Schedule matches, manage Playing XI, launch live scoring, or inspect scorecards</p>
+            </div>
+            <span id="matches-count-badge" class="badge badge-green">0 Matches</span>
+          </div>
+          <div id="matches-list-wrap" class="section-grid grid-2"></div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <!-- Create / Edit Match Modal -->
+  <div id="match-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:600px">
+      <div class="modal-header">
+        <h3 class="modal-title" id="match-modal-title">Create Match</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-match-modal">&times;</button>
+      </div>
+      <form id="match-form" class="form-grid">
+        <input type="hidden" id="match-edit-id">
+        <div class="form-group full">
+          <label class="form-label" for="match-tourn">Tournament *</label>
+          <select id="match-tourn" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="match-team-a">Team A *</label>
+          <select id="match-team-a" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="match-team-b">Team B *</label>
+          <select id="match-team-b" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="match-date">Scheduled Date &amp; Time *</label>
+          <input id="match-date" type="datetime-local" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="match-overs">Overs / Innings</label>
+          <input id="match-overs" type="number" min="1" max="50" value="20" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="match-venue">Venue</label>
+          <input id="match-venue" type="text" class="form-control" placeholder="Central Ground">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="match-stage">Stage</label>
+          <select id="match-stage" class="form-control">
+            <option value="LEAGUE">League</option>
+            <option value="QUARTER_FINAL">Quarter Final</option>
+            <option value="SEMI_FINAL">Semi Final</option>
+            <option value="FINAL">Final</option>
+          </select>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px;margin-top:8px">
+          <button type="button" class="btn btn-outline" id="cancel-match-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-match-btn">Save Match</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/matches.js"></script>
+</body>
+</html>

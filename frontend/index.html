@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CricMate - Cricket Scoring &amp; Tournament Management</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-panel" style="min-height:100vh">
+    <div class="auth-card" style="text-align:center;max-width:440px">
+      <div class="brand-badge" style="margin:0 auto 14px;width:54px;height:54px;font-size:22px">CM</div>
+      <h1 style="margin:0 0 8px">CricMate</h1>
+      <p class="muted" id="splash-status">Connecting to CricMate API and checking active session...</p>
+      <div class="loading-box" id="splash-spinner">
+        <span class="spinner"></span><span>Verifying backend connectivity...</span>
+      </div>
+      <div id="splash-error" class="hidden"></div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+        <a href="login.html" class="btn btn-primary">Go to Sign In</a>
+      </div>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    (async function boot() {
+      const statusEl = document.getElementById('splash-status');
+      const spinEl = document.getElementById('splash-spinner');
+      const errEl = document.getElementById('splash-error');
+      try {
+        await window.CricMateAPI.health();
+        statusEl.textContent = 'Backend API is UP. Checking authentication session...';
+        try {
+          await window.CricMateAPI.auth.me();
+          window.location.replace('dashboard.html');
+        } catch (authErr) {
+          if (authErr.status === 401) {
+            window.location.replace('login.html');
+          } else {
+            throw authErr;
+          }
+        }
+      } catch (err) {
+        spinEl.classList.add('hidden');
+        statusEl.textContent = 'Unable to connect cleanly.';
+        window.CricMateUtils.renderErrorBanner(errEl, err, boot);
+      }
+    })();
+  </script>
+</body>
+</html>

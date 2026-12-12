@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+build/
+target/
+.env
+*.log
+npm-debug.log*
+.DS_Store

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body data-default-mode="register">
+  <div class="auth-page">
+    <section class="auth-hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="brand-badge">CM</div>
+          <div>
+            <div class="brand-title">CricMate</div>
+            <div class="brand-sub">Official Cricket Platform</div>
+          </div>
+        </div>
+        <h1>Register Your CricMate Account</h1>
+        <p>
+          Join as a Team Manager, Tournament Organizer, Official Scorer, or Viewer. All accounts are persisted in MySQL with BCrypt password hashing and JWT authentication.
+        </p>
+      </div>
+      <div class="muted" style="font-size:13px">
+        Backend Endpoint: <span id="hero-api-url" class="mono"></span>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button type="button" id="tab-login" class="auth-tab">Sign In</button>
+          <button type="button" id="tab-register" class="auth-tab active">Create Account</button>
+        </div>
+
+        <div id="auth-error-banner" class="hidden"></div>
+        <div id="auth-success-banner" class="hidden"></div>
+
+        <form id="login-form" class="hidden" novalidate>
+          <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label" for="login-email">Email Address</label>
+            <input id="login-email" type="email" class="form-control" placeholder="name@example.com" autocomplete="email" required>
+            <div class="field-error" id="login-email-err"></div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label" for="login-password">Password</label>
+            <div class="password-wrap">
+              <input id="login-password" type="password" class="form-control" placeholder="Enter password" autocomplete="current-password" required>
+              <button type="button" class="toggle-pwd" data-toggle-pwd="login-password">Show</button>
+            </div>
+            <div class="field-error" id="login-password-err"></div>
+          </div>
+          <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%">Sign In to CricMate</button>
+          <div class="auth-footer-links">
+            <button type="button" id="open-forgot-link" class="btn btn-outline btn-sm">Forgot Password</button>
+            <a href="login.html">Back to Login</a>
+          </div>
+        </form>
+
+        <form id="register-form" novalidate>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="reg-name">Full Name</label>
+            <input id="reg-name" type="text" class="form-control" placeholder="Rahul Sharma" required>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="reg-email">Email Address</label>
+            <input id="reg-email" type="email" class="form-control" placeholder="rahul@example.com" required>
+          </div>
+          <div class="form-grid" style="margin-bottom:12px">
+            <div class="form-group">
+              <label class="form-label" for="reg-phone">Phone (optional)</label>
+              <input id="reg-phone" type="tel" class="form-control" placeholder="+91 9876543210">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-role">Account Role</label>
+              <select id="reg-role" class="form-control">
+                <option value="ROLE_PLAYER" selected>Cricket Player (Player Portal)</option>
+                <option value="ROLE_VIEWER">Viewer (Player Portal)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="reg-password">Password (min 8 chars)</label>
+            <div class="password-wrap">
+              <input id="reg-password" type="password" class="form-control" placeholder="Strong password" required>
+              <button type="button" class="toggle-pwd" data-toggle-pwd="reg-password">Show</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label" for="reg-confirm-password">Confirm Password</label>
+            <div class="password-wrap">
+              <input id="reg-confirm-password" type="password" class="form-control" placeholder="Re-enter password" required>
+              <button type="button" class="toggle-pwd" data-toggle-pwd="reg-confirm-password">Show</button>
+            </div>
+          </div>
+          <button type="submit" id="register-submit-btn" class="btn btn-primary" style="width:100%">Create Account</button>
+        </form>
+
+        <form id="forgot-form" class="hidden" novalidate>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="forgot-email">Registered Email</label>
+            <input id="forgot-email" type="email" class="form-control" placeholder="name@example.com">
+          </div>
+          <button type="button" id="request-reset-btn" class="btn btn-secondary btn-sm" style="margin-bottom:14px">Request Reset Token</button>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label" for="reset-token">Reset Token</label>
+            <input id="reset-token" type="text" class="form-control">
+          </div>
+          <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label" for="reset-new-password">New Password</label>
+            <input id="reset-new-password" type="password" class="form-control">
+          </div>
+          <div style="display:flex;gap:10px">
+            <button type="submit" id="confirm-reset-btn" class="btn btn-primary" style="flex:1">Reset Password</button>
+            <button type="button" id="back-to-login-btn" class="btn btn-outline">Back</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

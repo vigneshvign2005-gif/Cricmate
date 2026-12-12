@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fixtures &amp; Playing XI | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="tabs" style="margin-bottom:14px">
+          <a href="fixtures.html" class="tab-btn active">Fixtures</a>
+          <a href="matches.html" class="tab-btn">Match Schedule &amp; All Matches</a>
+          <a href="playing-xi.html" class="tab-btn">Playing XI</a>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label class="form-label" for="fixtures-tourn-select" style="margin:0">Tournament:</label>
+            <select id="fixtures-tourn-select" class="form-control" style="min-width:260px"></select>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" id="open-create-match-btn" class="btn btn-secondary">+ Create Match</button>
+            <button type="button" id="generate-fixtures-btn" class="btn btn-primary">Generate Fixtures</button>
+            <a id="fixtures-points-link" href="points-table.html" class="btn btn-outline btn-sm">Points Table</a>
+          </div>
+        </div>
+
+        <div id="bracket-card" class="card hidden" style="margin-bottom:20px">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Knockout Stage &amp; Bracket Progression</h2>
+              <p class="card-subtitle">Quarter-Finals, Semi-Finals, and Final</p>
+            </div>
+          </div>
+          <div id="bracket-container" class="bracket-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Tournament Schedule &amp; Match Setup</h2>
+              <p class="card-subtitle">Select Playing XI directly from approved tournament squads, conduct toss, reschedule, or start live scoring</p>
+            </div>
+          </div>
+          <div id="fixtures-list-wrap" class="section-grid grid-2"></div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <!-- Playing XI Selection Modal -->
+  <div id="xi-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:760px">
+      <div class="modal-header">
+        <h3 class="modal-title" id="xi-modal-title">Select Playing XI</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-xi-modal">&times;</button>
+      </div>
+      <div id="xi-modal-body"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+        <button type="button" class="btn btn-outline" id="cancel-xi-modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="save-xi-btn">Save Playing XI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toss Modal -->
+  <div id="toss-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Record Match Toss</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-toss-modal">&times;</button>
+      </div>
+      <form id="toss-form" class="form-grid">
+        <input type="hidden" id="toss-match-id">
+        <div class="form-group">
+          <label class="form-label" for="toss-winner-select">Toss Winner</label>
+          <select id="toss-winner-select" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="toss-decision-select">Decision</label>
+          <select id="toss-decision-select" class="form-control">
+            <option value="BAT">Bat First</option>
+            <option value="BOWL">Bowl First</option>
+          </select>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-toss-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-toss-btn">Confirm Toss</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reschedule Modal -->
+  <div id="schedule-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Reschedule Match</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-sched-modal">&times;</button>
+      </div>
+      <form id="schedule-form" class="form-grid">
+        <input type="hidden" id="sched-match-id">
+        <div class="form-group">
+          <label class="form-label" for="sched-date">Date</label>
+          <input id="sched-date" type="date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sched-time">Time</label>
+          <input id="sched-time" type="time" class="form-control">
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="sched-venue">Venue</label>
+          <input id="sched-venue" type="text" class="form-control" required>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-sched-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-sched-btn">Update Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Match Modal -->
+  <div id="create-match-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Schedule Manual Match</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-cm-modal">&times;</button>
+      </div>
+      <form id="create-match-form" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="cm-home-team">Team A (Approved)</label>
+          <select id="cm-home-team" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cm-away-team">Team B (Approved)</label>
+          <select id="cm-away-team" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cm-date">Match Date</label>
+          <input id="cm-date" type="date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cm-time">Match Time</label>
+          <input id="cm-time" type="time" value="15:00" class="form-control">
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="cm-venue">Venue</label>
+          <input id="cm-venue" type="text" class="form-control" placeholder="Stadium Name">
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-outline" id="cancel-cm-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-cm-btn">Create Match</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/fixtures.js"></script>
+</body>
+</html>

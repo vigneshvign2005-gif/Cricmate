@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Points Table &amp; Leaderboards | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="tabs" style="margin-bottom:14px">
+          <a href="scorecard.html" class="tab-btn">Scorecards</a>
+          <a href="results.html" class="tab-btn">Match Results</a>
+          <a href="points-table.html" class="tab-btn active">Points Table</a>
+          <a href="leaderboard.html" class="tab-btn">Performance Analytics</a>
+          <a href="history.html" class="tab-btn">Match History</a>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label class="form-label" for="pt-tourn-select" style="margin:0">Tournament:</label>
+            <select id="pt-tourn-select" class="form-control" style="min-width:240px;width:auto"></select>
+            <select id="pt-group-filter" class="form-control" style="width:auto">
+              <option value="">All Groups</option>
+            </select>
+            <select id="pt-sort-by" class="form-control" style="width:auto">
+              <option value="points">Sort: Points</option>
+              <option value="won">Sort: Wins</option>
+              <option value="nrr">Sort: Net Run Rate</option>
+            </select>
+            <button type="button" id="pt-refresh-btn" class="btn btn-secondary btn-sm">Refresh Standings</button>
+          </div>
+          <a id="pt-history-link" href="match-history.html" class="btn btn-outline btn-sm">Match History &amp; Awards</a>
+        </div>
+
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Points Table &amp; Net Run Rate</h2>
+              <p class="card-subtitle">Sorted by Points, NRR, and Wins directly from MySQL innings data</p>
+            </div>
+          </div>
+          <div id="points-table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Tournament Player Leaderboards</h2>
+              <p class="card-subtitle">Top run scorers, wicket takers, strike rates, economies, sixes, fours, and MVP standings</p>
+            </div>
+          </div>
+          <div class="tabs" id="leader-tabs">
+            <button type="button" class="tab-btn active" data-board="topRunScorers">Most Runs</button>
+            <button type="button" class="tab-btn" data-board="topWicketTakers">Most Wickets</button>
+            <button type="button" class="tab-btn" data-board="bestStrikeRates">Best Strike Rate</button>
+            <button type="button" class="tab-btn" data-board="bestEconomies">Best Economy</button>
+            <button type="button" class="tab-btn" data-board="mostSixes">Most Sixes</button>
+            <button type="button" class="tab-btn" data-board="mostFours">Most Fours</button>
+            <button type="button" class="tab-btn" data-board="playerOfTournamentStandings">MVP / POT Standings</button>
+          </div>
+          <div id="leaderboard-wrap"></div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/points-table.js"></script>
+</body>
+</html>

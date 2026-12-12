@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playing XI Selection | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label class="form-label" for="pxi-match-select" style="margin:0">Match:</label>
+            <select id="pxi-match-select" class="form-control" style="min-width:290px"></select>
+          </div>
+          <div class="toolbar-group">
+            <a id="pxi-score-link" href="live-scoring.html" class="btn btn-primary btn-sm">Proceed to Live Scoring</a>
+          </div>
+        </div>
+
+        <div id="pxi-container"></div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/playing-xi.js"></script>
+</body>
+</html>

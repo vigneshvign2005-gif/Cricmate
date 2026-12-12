@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tournaments | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="tabs" style="margin-bottom:14px">
+          <a href="tournaments.html" class="tab-btn active">Tournaments</a>
+          <a href="registrations.html" class="tab-btn">Tournament Registration</a>
+          <a href="fixtures.html" class="tab-btn">Fixtures</a>
+          <a href="matches.html" class="tab-btn">Match Schedule</a>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <input id="tourn-search-input" type="search" class="form-control" placeholder="Search tournaments..." style="min-width:220px">
+            <select id="tourn-status-filter" class="form-control">
+              <option value="">All Statuses</option>
+              <option value="DRAFT">Draft</option>
+              <option value="REGISTRATION_OPEN">Registration Open</option>
+              <option value="REGISTRATION_CLOSED">Registration Closed</option>
+              <option value="ONGOING">Ongoing</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+            <button type="button" id="tourn-filter-btn" class="btn btn-outline btn-sm">Filter</button>
+          </div>
+          <button type="button" id="open-create-tourn-btn" class="btn btn-primary">+ Create Tournament</button>
+        </div>
+
+        <div class="section-grid grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Tournaments</h2>
+                <p class="card-subtitle">League, Double League, Knockout &amp; Group Stage + Knockout</p>
+              </div>
+            </div>
+            <div id="tournaments-list-wrap" style="display:grid;gap:12px"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="tourn-detail-title">Tournament Details</h2>
+                <p class="card-subtitle" id="tourn-detail-subtitle">Select a tournament to register teams, approve squads, or view fixtures</p>
+              </div>
+              <div id="tourn-detail-actions" class="toolbar-group"></div>
+            </div>
+            <div id="tourn-detail-wrap"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <!-- Create / Edit Tournament Modal -->
+  <div id="tourn-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="tourn-modal-title">Create Tournament</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-tourn-modal">&times;</button>
+      </div>
+      <form id="tourn-form" class="form-grid">
+        <input type="hidden" id="tourn-edit-id">
+        <div class="form-group full">
+          <label class="form-label" for="tourn-name">Tournament Name *</label>
+          <input id="tourn-name" type="text" class="form-control" required placeholder="CricMate Premier League 2026">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-format">Structure *</label>
+          <select id="tourn-format" class="form-control">
+            <option value="SINGLE_ROUND_ROBIN">League (Round Robin)</option>
+            <option value="DOUBLE_ROUND_ROBIN">Double League</option>
+            <option value="SINGLE_ELIMINATION">Knockout</option>
+            <option value="GROUP_STAGE_KNOCKOUT">Group Stage + Knockout</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-match-format">Match Format *</label>
+          <select id="tourn-match-format" class="form-control">
+            <option value="T20">T20</option>
+            <option value="T10">T10</option>
+            <option value="ODI">ODI</option>
+            <option value="TEST">Test</option>
+            <option value="CUSTOM">Custom</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-venue">Primary Venue *</label>
+          <input id="tourn-venue" type="text" class="form-control" required placeholder="Central Stadium">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-reg-deadline">Registration Deadline *</label>
+          <input id="tourn-reg-deadline" type="date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-start">Start Date *</label>
+          <input id="tourn-start" type="date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-end">End Date *</label>
+          <input id="tourn-end" type="date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-overs">Overs / Innings</label>
+          <input id="tourn-overs" type="number" min="1" max="50" value="20" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-max-teams">Max Teams</label>
+          <input id="tourn-max-teams" type="number" min="2" max="64" value="8" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-min-squad">Min Squad Size</label>
+          <input id="tourn-min-squad" type="number" min="1" max="25" value="11" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-max-squad">Max Squad Size</label>
+          <input id="tourn-max-squad" type="number" min="11" max="30" value="18" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-xi-size">Playing XI Size</label>
+          <input id="tourn-xi-size" type="number" min="2" max="11" value="11" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-ball">Ball Type</label>
+          <select id="tourn-ball" class="form-control">
+            <option value="LEATHER">Leather</option>
+            <option value="TENNIS">Tennis</option>
+            <option value="SYNTHETIC">Synthetic</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-logo">Tournament Logo URL (optional)</label>
+          <input id="tourn-logo" type="url" class="form-control" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tourn-organizer">Organizer</label>
+          <input id="tourn-organizer" type="text" class="form-control" readonly>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="tourn-description">Tournament Description</label>
+          <textarea id="tourn-description" rows="2" class="form-control" placeholder="Rules, prize pool, or match format details..."></textarea>
+        </div>
+        <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px;margin-top:8px">
+          <button type="button" class="btn btn-outline" id="reset-tourn-modal">Reset</button>
+          <button type="button" class="btn btn-outline" id="cancel-tourn-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-tourn-btn">Save Tournament</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Team Registration (Automatic Squad Loader) Modal -->
+  <div id="register-team-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Register Team &amp; Squad</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-reg-modal">&times;</button>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label class="form-label" for="reg-team-select">Select Your Team</label>
+        <select id="reg-team-select" class="form-control"></select>
+      </div>
+      <div id="eligible-squad-preview"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+        <button type="button" class="btn btn-outline" id="cancel-reg-modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="submit-reg-btn">Submit Tournament Registration</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/tournaments.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+module.exports = {
+  User: require('./User'),
+  Team: require('./Team'),
+  Player: require('./Player'),
+  Tournament: require('./Tournament'),
+  TournamentRegistration: require('./TournamentRegistration'),
+  TournamentSquad: require('./TournamentSquad'),
+  Match: require('./Match'),
+  Innings: require('./Innings'),
+  Delivery: require('./Delivery'),
+  PointsTable: require('./PointsTable'),
+  PlayerMatchStatistic: require('./PlayerMatchStatistic'),
+  Notification: require('./Notification'),
+  ScoreCorrection: require('./ScoreCorrection'),
+  AuditLog: require('./AuditLog'),
+};

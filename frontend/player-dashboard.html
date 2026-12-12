@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Player Dashboard | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <!-- 4 Summary Cards -->
+        <section class="kpi-grid" style="margin-bottom:20px">
+          <a href="teams.html" class="kpi-card" style="text-decoration:none;color:inherit">
+            <div class="kpi-label"><span>My Team</span><span class="kpi-icon">TM</span></div>
+            <div style="display:flex;align-items:center;gap:10px;margin:4px 0">
+              <span id="pl-kpi-logo"></span>
+              <div class="kpi-value" id="pl-kpi-team" style="font-size:18px;margin:0">No Team</div>
+            </div>
+            <div class="kpi-meta" id="pl-kpi-team-meta">Captain: - &bull; 0 Squad Players</div>
+          </a>
+
+          <a href="tournaments.html" class="kpi-card" style="text-decoration:none;color:inherit">
+            <div class="kpi-label"><span>Tournaments</span><span class="kpi-icon">TR</span></div>
+            <div class="kpi-value" id="pl-kpi-tournaments">0</div>
+            <div class="kpi-meta">Registered tournaments &rarr;</div>
+          </a>
+
+          <a href="live-scoring.html" class="kpi-card" style="text-decoration:none;color:inherit">
+            <div class="kpi-label"><span>Live Matches</span><span class="kpi-icon">LV</span></div>
+            <div class="kpi-value" id="pl-kpi-live">0</div>
+            <div class="kpi-meta">View live score &rarr;</div>
+          </a>
+
+          <a href="history.html" class="kpi-card" style="text-decoration:none;color:inherit">
+            <div class="kpi-label"><span>Completed Matches</span><span class="kpi-icon">CM</span></div>
+            <div class="kpi-value" id="pl-kpi-completed">0</div>
+            <div class="kpi-meta">Open match history &rarr;</div>
+          </a>
+        </section>
+
+        <!-- Tournaments & Live Matches for My Team -->
+        <div class="section-grid grid-2" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Tournaments</h2>
+                <p class="card-subtitle">Tournaments where my team is registered</p>
+              </div>
+              <a href="tournaments.html" class="btn btn-outline btn-sm">Tournament Info</a>
+            </div>
+            <div id="pl-tournaments-wrap" style="display:grid;gap:10px"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Matches</h2>
+                <p class="card-subtitle">Currently live matches involving my team</p>
+              </div>
+              <a href="live-scoring.html" class="btn btn-outline btn-sm">Live Score</a>
+            </div>
+            <div id="pl-live-wrap" style="display:grid;gap:10px"></div>
+          </div>
+        </div>
+
+        <!-- 5. Match Results -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Match Results</h2>
+              <p class="card-subtitle">Recent completed matches involving my team</p>
+            </div>
+            <button type="button" id="pl-refresh-btn" class="btn btn-outline btn-sm">Refresh</button>
+          </div>
+          <div id="pl-results-wrap"></div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/playerDashboard.js"></script>
+</body>
+</html>

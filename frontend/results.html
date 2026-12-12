@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Match Results | CricMate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div class="main-area">
+      <header id="app-topbar" class="topbar"></header>
+      <main class="page-content">
+        <div id="page-error" class="hidden"></div>
+
+        <div class="tabs" style="margin-bottom:14px">
+          <a href="scorecard.html" class="tab-btn">Scorecards</a>
+          <a href="results.html" class="tab-btn active">Match Results</a>
+          <a href="points-table.html" class="tab-btn">Points Table</a>
+          <a href="leaderboard.html" class="tab-btn">Performance Analytics</a>
+          <a href="history.html" class="tab-btn">Match History</a>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <select id="res-tourn-filter" class="form-control" style="min-width:220px;width:auto">
+              <option value="">All Tournaments</option>
+            </select>
+            <input id="res-search-input" type="search" class="form-control" placeholder="Search team or winner..." style="min-width:200px;width:auto">
+          </div>
+          <div class="toolbar-group">
+            <a href="points-table.html" class="btn btn-outline btn-sm">Points Table</a>
+            <a href="history.html" class="btn btn-secondary btn-sm">Full Match History</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Completed Match Results</h2>
+              <p class="card-subtitle">Final scores, winners, winning margins, and Player of the Match</p>
+            </div>
+            <span id="results-count-badge" class="badge badge-green">0 Results</span>
+          </div>
+          <div id="results-list-wrap" class="section-grid grid-2"></div>
+        </div>
+      </main>
+    </div>
+    <nav id="app-bottom-nav" class="mobile-bottom-nav"></nav>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/results.js"></script>
+</body>
+</html>
