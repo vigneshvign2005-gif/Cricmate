@@ -650,6 +650,28 @@ body.sidebar-collapsed .nav-link {
   flex-shrink: 0;
 }
 
+.pwa-install-btn:not(.hidden) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #008f50;
+  border-color: #008f50;
+  color: #ffffff;
+  border-radius: 10px;
+  transition: background-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.pwa-install-btn:not(.hidden):hover {
+  background: #007542;
+  border-color: #007542;
+  box-shadow: 0 6px 16px rgba(0, 143, 80, 0.22);
+}
+
+.pwa-install-btn:not(.hidden):active {
+  transform: scale(0.98);
+}
+
 .pwa-instructions {
   margin-top: 10px;
   padding: 10px 12px;

@@ -570,8 +570,14 @@
       if (!document.querySelector('link[rel="manifest"]')) {
         const link = document.createElement('link');
         link.rel = 'manifest';
-        link.href = 'manifest.webmanifest';
+        link.href = '/manifest.json';
         document.head.appendChild(link);
+      }
+      if (!document.querySelector('link[rel="apple-touch-icon"]')) {
+        const apple = document.createElement('link');
+        apple.rel = 'apple-touch-icon';
+        apple.href = '/icons/icon-192.png';
+        document.head.appendChild(apple);
       }
       if (!document.querySelector('meta[name="theme-color"]')) {
         const meta = document.createElement('meta');
@@ -603,7 +609,7 @@
 
     if ('serviceWorker' in global.navigator) {
       global.addEventListener('load', () => {
-        global.navigator.serviceWorker.register('/sw.js').catch(() => {
+        global.navigator.serviceWorker.register('/service-worker.js', { scope: '/' }).catch(() => {
           // Ignore SW registration failure in restricted contexts
         });
       });

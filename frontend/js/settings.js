@@ -241,10 +241,10 @@
     installBtn.classList.add('hidden');
     if (isIosDevice()) {
       pwaStatusWrap.innerHTML =
-        '<div class="pwa-instructions"><strong>iOS Installation:</strong> Tap the <strong>Share</strong> icon in Safari, then choose <strong>Add to Home Screen</strong>.</div>';
+        '<div class="pwa-instructions"><strong>Install on iPhone / iPad:</strong> In Safari, tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong>.</div>';
     } else {
       pwaStatusWrap.innerHTML =
-        '<div class="pwa-instructions">To install CricMate, open your browser menu and select <strong>Install CricMate</strong> or <strong>Add to Home Screen</strong> when supported by your browser.</div>';
+        '<div class="pwa-instructions">Install prompt is not currently available in this browser. Open CricMate in <strong>Chrome</strong> or <strong>Edge</strong> over HTTPS, or select <strong>Install CricMate</strong> / <strong>Add to Home Screen</strong> from your browser menu.</div>';
     }
   }
 
