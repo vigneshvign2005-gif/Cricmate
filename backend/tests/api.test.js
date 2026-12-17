@@ -404,4 +404,72 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     const expRes = await request(app).post('/api/auth/reset-password').send({ token: expToken, newPassword: 'Another@789' });
     assert.equal(expRes.status, 400);
   });
+
+  it('supports common forgot-password & reset-password for both Admin and Player accounts without changing roles', async () => {
+    const oldAdminHash = await bcrypt.hash('AdminOld@123', 10);
+    const oldPlayerHash = await bcrypt.hash('PlayerOld@123', 10);
+    const adminId = new mongoose.Types.ObjectId();
+    const playerId = new mongoose.Types.ObjectId();
+
+    const adminDoc = {
+      _id: adminId,
+      fullName: 'Common Admin',
+      email: 'admin_reset@cricmate.test',
+      passwordHash: oldAdminHash,
+      roles: ['ROLE_ADMIN'],
+      tokenVersion: 0,
+      active: true,
+      save: async () => adminDoc,
+    };
+    const playerDoc = {
+      _id: playerId,
+      fullName: 'Common Player',
+      email: 'player_reset@cricmate.test',
+      passwordHash: oldPlayerHash,
+      roles: ['ROLE_PLAYER'],
+      tokenVersion: 0,
+      active: true,
+      save: async () => playerDoc,
+    };
+    store.users.push(adminDoc, playerDoc);
+
+    // 1. Admin forgot + reset
+    const fpAdmin = await request(app).post('/api/auth/forgot-password').send({ email: 'admin_reset@cricmate.test' });
+    assert.equal(fpAdmin.status, 200);
+    const adminRaw = crypto.randomBytes(32).toString('hex');
+    store.resetTokens.push({
+      _id: new mongoose.Types.ObjectId(),
+      userId: adminId,
+      tokenHash: crypto.createHash('sha256').update(adminRaw).digest('hex'),
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      used: false,
+      save: async function save() { return this; },
+    });
+    const resetAdmin = await request(app).post('/api/auth/reset-password').send({ token: adminRaw, newPassword: 'AdminNew@456' });
+    assert.equal(resetAdmin.status, 200);
+    const loginAdmin = await request(app).post('/api/auth/login').send({ email: 'admin_reset@cricmate.test', password: 'AdminNew@456' });
+    assert.equal(loginAdmin.status, 200);
+    assert.deepEqual(loginAdmin.body.data.user.roles, ['ROLE_ADMIN']);
+
+    // 2. Player forgot + reset
+    const fpPlayer = await request(app).post('/api/auth/forgot-password').send({ email: 'player_reset@cricmate.test' });
+    assert.equal(fpPlayer.status, 200);
+    const playerRaw = crypto.randomBytes(32).toString('hex');
+    store.resetTokens.push({
+      _id: new mongoose.Types.ObjectId(),
+      userId: playerId,
+      tokenHash: crypto.createHash('sha256').update(playerRaw).digest('hex'),
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      used: false,
+      save: async function save() { return this; },
+    });
+    const resetPlayer = await request(app).post('/api/auth/reset-password').send({ token: playerRaw, newPassword: 'PlayerNew@456' });
+    assert.equal(resetPlayer.status, 200);
+    const loginPlayer = await request(app).post('/api/auth/login').send({ email: 'player_reset@cricmate.test', password: 'PlayerNew@456' });
+    assert.equal(loginPlayer.status, 200);
+    assert.deepEqual(loginPlayer.body.data.user.roles, ['ROLE_PLAYER']);
+
+    // No duplicate users created
+    assert.equal(store.users.length, 2);
+  });
 });

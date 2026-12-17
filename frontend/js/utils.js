@@ -141,7 +141,7 @@
   }
 
   function getPortalDashboard(user) {
-    return getPortalRole(user) === 'ADMIN' ? 'admin-dashboard.html' : 'player-dashboard.html';
+    return getPortalRole(user) === 'ADMIN' ? '/admin/dashboard' : '/player/dashboard';
   }
 
   function statusBadge(status) {
@@ -189,13 +189,13 @@
   };
 
   const ADMIN_NAV_ITEMS = [
-    { href: 'admin-dashboard.html', key: 'dashboard', label: 'Dashboard' },
-    { href: 'teams.html', key: 'teams', label: 'Teams & Players' },
-    { href: 'tournaments.html', key: 'tournaments', label: 'Tournaments' },
-    { href: 'fixtures.html', key: 'fixtures', label: 'Match Management' },
-    { href: 'live-scoring.html', key: 'scoring', label: 'Live Scoring' },
-    { href: 'results.html', key: 'results', label: 'Results & Analytics' },
-    { href: 'settings.html', key: 'settings', label: 'Settings' },
+    { href: '/admin/dashboard', key: 'dashboard', label: 'Dashboard' },
+    { href: '/teams.html', key: 'teams', label: 'Teams & Players' },
+    { href: '/tournaments.html', key: 'tournaments', label: 'Tournaments' },
+    { href: '/fixtures.html', key: 'fixtures', label: 'Match Management' },
+    { href: '/live-scoring.html', key: 'scoring', label: 'Live Scoring' },
+    { href: '/results.html', key: 'results', label: 'Results & Analytics' },
+    { href: '/settings.html', key: 'settings', label: 'Settings' },
   ];
 
   function resolveAdminActiveKey(activeKey) {
@@ -208,13 +208,13 @@
   }
 
   const PLAYER_NAV_ITEMS = [
-    { href: 'player-dashboard.html', key: 'dashboard', label: 'Dashboard' },
-    { href: 'teams.html', key: 'teams', label: 'My Team' },
-    { href: 'tournaments.html', key: 'tournaments', label: 'Tournaments' },
-    { href: 'live-scoring.html', key: 'scoring', label: 'Live Score' },
-    { href: 'leaderboard.html?tab=my', key: 'leaderboard', label: 'Performance' },
-    { href: 'results.html', key: 'results', label: 'Results' },
-    { href: 'settings.html', key: 'settings', label: 'My Profile' },
+    { href: '/player/dashboard', key: 'dashboard', label: 'Dashboard' },
+    { href: '/teams.html', key: 'teams', label: 'My Team' },
+    { href: '/tournaments.html', key: 'tournaments', label: 'Tournaments' },
+    { href: '/live-scoring.html', key: 'scoring', label: 'Live Score' },
+    { href: '/leaderboard.html?tab=my', key: 'leaderboard', label: 'Performance' },
+    { href: '/results.html', key: 'results', label: 'Results' },
+    { href: '/settings.html', key: 'settings', label: 'My Profile' },
   ];
 
   function resolvePlayerActiveKey(activeKey) {
@@ -256,7 +256,7 @@
         ${
           isAdminPortal
             ? `<div class="sidebar-cta-wrap" style="padding:8px 10px 2px">
-          <a href="teams.html?action=create" class="btn btn-primary btn-sm" style="width:100%">+ Create New Team</a>
+          <a href="/teams.html?action=create" class="btn btn-primary btn-sm" style="width:100%">+ Create New Team</a>
         </div>`
             : ''
         }
@@ -343,7 +343,7 @@
               </div>
               <div id="topbar-notif-list" class="topbar-notif-list"></div>
               <div class="topbar-popover-footer">
-                <a href="settings.html#notifications">View all notifications</a>
+                <a href="/settings.html#notifications">View all notifications</a>
               </div>
             </div>
           </div>
@@ -361,8 +361,8 @@
                 <div class="topbar-profile-email">${escapeHtml(user?.email || '')}</div>
                 <span class="badge badge-green" style="margin-top:6px">${escapeHtml(isAdminPortal ? 'Admin' : 'Player')}</span>
               </div>
-              <a href="settings.html" class="topbar-menu-item">My Profile &amp; Settings</a>
-              <a href="settings.html#notifications" class="topbar-menu-item">Notifications</a>
+              <a href="/settings.html" class="topbar-menu-item">My Profile &amp; Settings</a>
+              <a href="/settings.html#notifications" class="topbar-menu-item">Notifications</a>
               <button type="button" id="topbar-logout-btn" class="topbar-menu-item topbar-menu-danger">Logout</button>
             </div>
           </div>
@@ -512,18 +512,18 @@
 
       const quick = isAdminPortal
         ? [
-            { href: 'admin-dashboard.html', key: 'dashboard', label: 'Home', icon: 'home' },
-            { href: 'teams.html', key: 'teams', label: 'Teams', icon: 'team' },
-            { href: 'tournaments.html', key: 'tournaments', label: 'Events', icon: 'events' },
-            { href: 'live-scoring.html', key: 'scoring', label: 'Live', icon: 'live' },
-            { href: 'results.html', key: 'results', label: 'Results', icon: 'results' },
+            { href: '/admin/dashboard', key: 'dashboard', label: 'Home', icon: 'home' },
+            { href: '/teams.html', key: 'teams', label: 'Teams', icon: 'team' },
+            { href: '/tournaments.html', key: 'tournaments', label: 'Events', icon: 'events' },
+            { href: '/live-scoring.html', key: 'scoring', label: 'Live', icon: 'live' },
+            { href: '/results.html', key: 'results', label: 'Results', icon: 'results' },
           ]
         : [
-            { href: 'player-dashboard.html', key: 'dashboard', label: 'Home', icon: 'home' },
-            { href: 'teams.html', key: 'teams', label: 'My Team', icon: 'team' },
-            { href: 'tournaments.html', key: 'tournaments', label: 'Events', icon: 'events' },
-            { href: 'live-scoring.html', key: 'scoring', label: 'Live', icon: 'live' },
-            { href: 'results.html', key: 'results', label: 'Results', icon: 'results' },
+            { href: '/player/dashboard', key: 'dashboard', label: 'Home', icon: 'home' },
+            { href: '/teams.html', key: 'teams', label: 'My Team', icon: 'team' },
+            { href: '/tournaments.html', key: 'tournaments', label: 'Events', icon: 'events' },
+            { href: '/live-scoring.html', key: 'scoring', label: 'Live', icon: 'live' },
+            { href: '/results.html', key: 'results', label: 'Results', icon: 'results' },
           ];
       bottomNavEl.setAttribute('aria-label', 'Mobile Bottom Navigation');
       bottomNavEl.innerHTML = quick

@@ -306,8 +306,8 @@
       } catch (err) {
         if (err.status === 401 && redirectOnFail) {
           setSocketToken('');
-          const next = global.location.pathname.split('/').pop() || 'login.html';
-          global.location.replace(`login.html?next=${encodeURIComponent(next)}`);
+          const next = global.location.pathname || '/login';
+          global.location.replace(`/login?next=${encodeURIComponent(next)}`);
           return null;
         }
         throw err;
