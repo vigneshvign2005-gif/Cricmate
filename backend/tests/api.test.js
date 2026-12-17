@@ -64,6 +64,7 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     originals.ResetUpdateMany = PasswordResetToken.updateMany;
     originals.ResetCreate = PasswordResetToken.create;
     originals.ResetFindOne = PasswordResetToken.findOne;
+    originals.ResetFindOneAndUpdate = PasswordResetToken.findOneAndUpdate;
 
     PasswordResetToken.updateMany = async (filter, update) => {
       store.resetTokens.forEach((rt) => {
@@ -85,6 +86,15 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     PasswordResetToken.findOne = (q) => {
       const hit = store.resetTokens.find((rt) => rt.tokenHash === q.tokenHash) || null;
       return makeChain(hit);
+    };
+    PasswordResetToken.findOneAndUpdate = async (filter, update) => {
+      const now = filter.expiresAt?.$gt || new Date();
+      const hit = store.resetTokens.find(
+        (rt) => rt.tokenHash === filter.tokenHash && rt.used === filter.used && new Date(rt.expiresAt) > now
+      );
+      if (!hit) return null;
+      if (update.$set) Object.assign(hit, update.$set);
+      return hit;
     };
 
     User.find = (q) => {
@@ -194,6 +204,7 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     PasswordResetToken.updateMany = originals.ResetUpdateMany;
     PasswordResetToken.create = originals.ResetCreate;
     PasswordResetToken.findOne = originals.ResetFindOne;
+    PasswordResetToken.findOneAndUpdate = originals.ResetFindOneAndUpdate;
   });
 
   it('GET /api/health returns connected status when MongoDB is up and helmet headers', async () => {

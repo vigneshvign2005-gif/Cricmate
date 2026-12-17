@@ -117,7 +117,7 @@ async function updateMe(userId, { fullName, phone, profileImageUrl }) {
   return safeUserRow(user);
 }
 
-async function forgotPassword({ email, requestOrigin }) {
+async function forgotPassword({ email }) {
   const genericMsg = 'If an account exists for that email, a password reset link has been sent.';
   const normalizedEmail = String(email || '').trim().toLowerCase();
   if (!normalizedEmail) {
@@ -145,7 +145,8 @@ async function forgotPassword({ email, requestOrigin }) {
 
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = hashResetToken(rawToken);
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  const expiryMinutes = config.resetTokenExpiryMinutes || 15;
+  const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
 
   await PasswordResetToken.create({
     userId: user._id,
@@ -154,13 +155,7 @@ async function forgotPassword({ email, requestOrigin }) {
     used: false,
   });
 
-  const baseUrl = (
-    process.env.FRONTEND_URL ||
-    process.env.APP_BASE_URL ||
-    process.env.CLIENT_URL ||
-    requestOrigin ||
-    config.appBaseUrl
-  ).replace(/\/+$/, '');
+  const baseUrl = config.appBaseUrl.replace(/\/+$/, '');
   const resetUrl = `${baseUrl}/reset-password?token=${rawToken}`;
 
   await emailService.sendPasswordResetEmail(user.email, resetUrl);
@@ -213,14 +208,27 @@ async function resetPassword({ token, newPassword, confirmPassword }) {
   }
 
   const tokenHash = hashResetToken(tokenStr);
-  const record = await PasswordResetToken.findOne({ tokenHash });
+  const now = new Date();
+  const record =
+    typeof PasswordResetToken.findOneAndUpdate === 'function'
+      ? await PasswordResetToken.findOneAndUpdate(
+          { tokenHash, used: false, expiresAt: { $gt: now } },
+          { $set: { used: true, usedAt: now } },
+          { new: true }
+        )
+      : await PasswordResetToken.findOne({ tokenHash });
+
   if (!record) {
+    const existing = await PasswordResetToken.findOne({ tokenHash }).lean();
+    if (!existing) throw badRequest('Invalid reset link.');
+    if (existing.used) throw badRequest('Reset link has already been used.');
+    if (new Date(existing.expiresAt) <= now) throw badRequest('Reset link has expired.');
     throw badRequest('Invalid reset link.');
   }
-  if (record.used) {
+  if (record.used && typeof PasswordResetToken.findOneAndUpdate !== 'function') {
     throw badRequest('Reset link has already been used.');
   }
-  if (new Date(record.expiresAt) <= new Date()) {
+  if (new Date(record.expiresAt) <= now) {
     throw badRequest('Reset link has expired.');
   }
 
@@ -235,9 +243,10 @@ async function resetPassword({ token, newPassword, confirmPassword }) {
   user.resetTokenExpiresAt = null;
   await user.save();
 
-  record.used = true;
-  record.usedAt = new Date();
-  await record.save();
+  await PasswordResetToken.updateMany(
+    { userId: user._id, used: false },
+    { $set: { used: true, usedAt: now } }
+  );
 
   await AuditLog.create({
     actorUser: user._id,

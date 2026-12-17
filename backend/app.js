@@ -86,6 +86,9 @@ const pageAliases = {
 };
 Object.entries(pageAliases).forEach(([routePath, fileName]) => {
   app.get(routePath, (req, res) => {
+    if (routePath === '/reset-password') {
+      res.set('Referrer-Policy', 'no-referrer');
+    }
     res.sendFile(path.join(frontendDir, fileName));
   });
 });

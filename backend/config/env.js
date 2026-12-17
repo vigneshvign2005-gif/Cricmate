@@ -37,6 +37,7 @@ const config = {
     process.env.CLIENT_URL ||
     `http://localhost:${Number(process.env.PORT) || 5000}`
   ).replace(/\/+$/, ''),
+  resetTokenExpiryMinutes: Math.max(1, Number(process.env.RESET_TOKEN_EXPIRY_MINUTES) || 15),
   smtp: {
     host: process.env.SMTP_HOST || (process.env.EMAIL_USER ? 'smtp.gmail.com' : ''),
     port: Number(process.env.SMTP_PORT) || 587,

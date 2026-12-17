@@ -56,8 +56,7 @@ async function updateMe(req, res, next) {
 
 async function forgotPassword(req, res, next) {
   try {
-    const requestOrigin = req.get('origin') || (req.get('host') ? `${req.protocol}://${req.get('host')}` : undefined);
-    const data = await authService.forgotPassword({ email: req.body.email, requestOrigin });
+    const data = await authService.forgotPassword({ email: req.body.email });
     res.json({ success: true, message: data.message, data });
   } catch (err) {
     next(err);
