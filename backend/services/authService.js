@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const config = require('../config/env');
 const { User, AuditLog, PasswordResetToken } = require('../models');
-const emailService = require('./emailService');
+const emailService = require('../utils/emailService');
 const { badRequest, conflict, forbidden, notFound, unauthorized } = require('../utils/errors');
 
 function hashResetToken(rawToken) {
@@ -124,7 +124,16 @@ async function forgotPassword({ email, requestOrigin }) {
     return { message: genericMsg };
   }
 
-  const user = await User.findOne({ email: normalizedEmail });
+  const matches = typeof User.find === 'function'
+    ? await User.find({ email: normalizedEmail })
+    : [await User.findOne({ email: normalizedEmail })].filter(Boolean);
+
+  if (matches.length > 1) {
+    console.warn(`[CricMate Auth] Ambiguous email lookup (${matches.length} accounts); skipping reset token issuance.`);
+    return { message: genericMsg };
+  }
+
+  const user = matches[0] || null;
   if (!user || !user.active) {
     return { message: genericMsg };
   }
@@ -154,10 +163,7 @@ async function forgotPassword({ email, requestOrigin }) {
   ).replace(/\/+$/, '');
   const resetUrl = `${baseUrl}/reset-password?token=${rawToken}`;
 
-  await emailService.sendPasswordResetEmail({
-    to: user.email,
-    resetUrl,
-  });
+  await emailService.sendPasswordResetEmail(user.email, resetUrl);
 
   await AuditLog.create({
     actorUser: user._id,

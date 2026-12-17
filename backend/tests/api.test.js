@@ -48,6 +48,7 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     originals.isDatabaseConnected = db.isDatabaseConnected;
     db.isDatabaseConnected = () => true;
 
+    originals.UserFind = User.find;
     originals.UserFindOne = User.findOne;
     originals.UserFindById = User.findById;
     originals.UserCreate = User.create;
@@ -86,6 +87,10 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
       return makeChain(hit);
     };
 
+    User.find = (q) => {
+      const rows = store.users.filter((u) => u.email === String(q.email || '').toLowerCase());
+      return makeChain(rows);
+    };
     User.findOne = (q) => {
       const hit = store.users.find((u) => u.email === String(q.email || '').toLowerCase()) || null;
       return makeChain(hit);
@@ -173,6 +178,7 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
 
   afterEach(() => {
     db.isDatabaseConnected = originals.isDatabaseConnected;
+    User.find = originals.UserFind;
     User.findOne = originals.UserFindOne;
     User.findById = originals.UserFindById;
     User.create = originals.UserCreate;

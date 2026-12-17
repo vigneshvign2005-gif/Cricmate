@@ -3,11 +3,19 @@ const config = require('./config/env');
 const db = require('./config/db');
 const app = require('./app');
 const { initSocket } = require('./sockets/liveSocket');
+const { validateEmailConfig } = require('./utils/emailService');
 
 const server = http.createServer(app);
 initSocket(server);
 
 async function start() {
+  const emailCheck = validateEmailConfig();
+  if (!emailCheck.configured) {
+    console.warn(emailCheck.message);
+  } else {
+    console.log(emailCheck.message);
+  }
+
   try {
     await db.connectDB();
     console.log(`[CricMate] Connected to MongoDB: "${config.mongoUri}"`);
