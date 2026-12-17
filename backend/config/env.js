@@ -31,14 +31,24 @@ const config = {
   },
   corsAllowedOrigins: envOrigins.length > 0 ? [...new Set([...defaultOrigins, ...envOrigins])] : defaultOrigins,
   cookieSecure: process.env.COOKIE_SECURE === 'true',
-  appBaseUrl: (process.env.APP_BASE_URL || process.env.CLIENT_URL || `http://localhost:${Number(process.env.PORT) || 5000}`).replace(/\/+$/, ''),
+  appBaseUrl: (
+    process.env.FRONTEND_URL ||
+    process.env.APP_BASE_URL ||
+    process.env.CLIENT_URL ||
+    `http://localhost:${Number(process.env.PORT) || 5000}`
+  ).replace(/\/+$/, ''),
   smtp: {
-    host: process.env.SMTP_HOST || '',
+    host: process.env.SMTP_HOST || (process.env.EMAIL_USER ? 'smtp.gmail.com' : ''),
     port: Number(process.env.SMTP_PORT) || 587,
     secure: process.env.SMTP_SECURE === 'true',
-    user: process.env.SMTP_USER || '',
-    pass: process.env.SMTP_PASS || '',
-    from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@cricmate.app',
+    user: process.env.EMAIL_USER || process.env.SMTP_USER || '',
+    pass: process.env.EMAIL_PASS || process.env.SMTP_PASS || '',
+    from:
+      process.env.EMAIL_FROM ||
+      process.env.SMTP_FROM ||
+      process.env.EMAIL_USER ||
+      process.env.SMTP_USER ||
+      'no-reply@cricmate.app',
   },
 };
 

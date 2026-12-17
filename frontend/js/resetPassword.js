@@ -78,7 +78,7 @@
 
     setButtonLoading(submitBtn, true, 'Updating Password...');
     try {
-      await api.auth.resetPassword({ token, newPassword });
+      await api.auth.resetPassword({ token, newPassword, confirmPassword });
       form.classList.add('hidden');
       footerLinks.classList.add('hidden');
       successBox.classList.remove('hidden');

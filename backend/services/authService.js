@@ -118,7 +118,7 @@ async function updateMe(userId, { fullName, phone, profileImageUrl }) {
 }
 
 async function forgotPassword({ email, requestOrigin }) {
-  const genericMsg = 'If an account with that email exists, we have sent a password reset link.';
+  const genericMsg = 'If an account exists for that email, a password reset link has been sent.';
   const normalizedEmail = String(email || '').trim().toLowerCase();
   if (!normalizedEmail) {
     return { message: genericMsg };
@@ -145,7 +145,13 @@ async function forgotPassword({ email, requestOrigin }) {
     used: false,
   });
 
-  const baseUrl = (process.env.APP_BASE_URL || process.env.CLIENT_URL || requestOrigin || config.appBaseUrl).replace(/\/+$/, '');
+  const baseUrl = (
+    process.env.FRONTEND_URL ||
+    process.env.APP_BASE_URL ||
+    process.env.CLIENT_URL ||
+    requestOrigin ||
+    config.appBaseUrl
+  ).replace(/\/+$/, '');
   const resetUrl = `${baseUrl}/reset-password?token=${rawToken}`;
 
   await emailService.sendPasswordResetEmail({
@@ -183,8 +189,11 @@ async function validateResetToken(rawToken) {
   return { valid: true };
 }
 
-async function resetPassword({ token, newPassword }) {
+async function resetPassword({ token, newPassword, confirmPassword }) {
   const pwd = String(newPassword || '');
+  if (confirmPassword !== undefined && pwd !== String(confirmPassword)) {
+    throw badRequest('New password and confirm password do not match.');
+  }
   if (pwd.length < 8) {
     throw badRequest('Password must be at least 8 characters long.');
   }

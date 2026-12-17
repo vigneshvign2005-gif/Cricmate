@@ -370,9 +370,17 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     const valBad = await request(app).get('/api/auth/reset-password/validate?token=invalid_token');
     assert.equal(valBad.status, 400);
 
+    const mismatchRes = await request(app).post('/api/auth/reset-password').send({
+      token: rawToken,
+      newPassword: 'NewPass@456',
+      confirmPassword: 'Different@456',
+    });
+    assert.equal(mismatchRes.status, 400);
+
     const resetRes = await request(app).post('/api/auth/reset-password').send({
       token: rawToken,
       newPassword: 'NewPass@456',
+      confirmPassword: 'NewPass@456',
     });
     assert.equal(resetRes.status, 200);
     assert.equal(userDoc.tokenVersion, 1);
