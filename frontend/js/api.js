@@ -202,9 +202,13 @@
       remove: async (id) => request(`/tournaments/${encodeURIComponent(id)}`, { method: 'DELETE' }),
       previewEligible: async (tournamentId, teamId) =>
         request(`/tournaments/${encodeURIComponent(tournamentId)}/registrations/eligible-preview${buildQuery({ teamId })}`),
+      eligiblePreview: async (tournamentId, teamId) =>
+        request(`/tournaments/${encodeURIComponent(tournamentId)}/registrations/eligible-preview${buildQuery({ teamId })}`),
       registerTeam: async (tournamentId, body) =>
         request(`/tournaments/${encodeURIComponent(tournamentId)}/registrations`, { method: 'POST', body }),
       listTeams: async (tournamentId, status) =>
+        request(`/tournaments/${encodeURIComponent(tournamentId)}/teams${buildQuery({ status })}`),
+      listRegistrations: async (tournamentId, status) =>
         request(`/tournaments/${encodeURIComponent(tournamentId)}/teams${buildQuery({ status })}`),
       approveRegistration: async (tournamentId, registrationId, body = {}) =>
         request(
@@ -222,6 +226,8 @@
         request(`/tournaments/${encodeURIComponent(tournamentId)}/fixtures`, { method: 'POST', body }),
       listFixtures: async (tournamentId) =>
         request(`/tournaments/${encodeURIComponent(tournamentId)}/fixtures`),
+      fixtures: async (tournamentId) =>
+        request(`/tournaments/${encodeURIComponent(tournamentId)}/fixtures`),
       pointsTable: async (tournamentId) =>
         request(`/tournaments/${encodeURIComponent(tournamentId)}/points-table`),
       leaderboard: async (tournamentId) =>
@@ -238,10 +244,14 @@
     matches: {
       listAll: async (params = {}) => request(`/matches${buildQuery(params)}`),
       create: async (body) => request('/matches', { method: 'POST', body }),
+      createDirect: async (body) => request('/matches', { method: 'POST', body }),
       update: async (id, body) => request(`/matches/${encodeURIComponent(id)}`, { method: 'PUT', body }),
+      updateDirect: async (id, body) => request(`/matches/${encodeURIComponent(id)}`, { method: 'PUT', body }),
       remove: async (id) => request(`/matches/${encodeURIComponent(id)}`, { method: 'DELETE' }),
       live: async () => request('/matches/live'),
+      liveList: async () => request('/matches/live'),
       history: async (params = {}) => request(`/matches/history${buildQuery(params)}`),
+      historyList: async (params = {}) => request(`/matches/history${buildQuery(params)}`),
       historyDetail: async (id) => request(`/matches/${encodeURIComponent(id)}/history`),
       get: async (id) => request(`/matches/${encodeURIComponent(id)}`),
       eligiblePlayers: async (id) => request(`/matches/${encodeURIComponent(id)}/eligible-players`),
@@ -253,10 +263,19 @@
         request(`/matches/${encodeURIComponent(id)}/innings`, { method: 'POST', body }),
       recordBall: async (id, body) =>
         request(`/matches/${encodeURIComponent(id)}/balls`, { method: 'POST', body }),
+      recordDelivery: async (inningsId, body) => api.innings.recordDelivery(inningsId, body),
       undo: async (id) => request(`/matches/${encodeURIComponent(id)}/undo`, { method: 'POST' }),
+      undoDelivery: async (inningsId) => api.innings.undoDelivery(inningsId),
+      updateActivePlayers: async (inningsId, body) => api.innings.setActivePlayers(inningsId, body),
+      selectNextBowler: async (inningsId, bowlerId) =>
+        api.innings.setActivePlayers(inningsId, { bowlerId }),
+      endOver: async (inningsId) => api.innings.setActivePlayers(inningsId, { rotateStrike: true }),
+      endInnings: async (inningsId) => api.innings.end(inningsId),
+      resetInnings: async (inningsId) => api.innings.undoDelivery(inningsId),
       reschedule: async (id, body) =>
         request(`/matches/${encodeURIComponent(id)}/schedule`, { method: 'PUT', body }),
       complete: async (id) => request(`/matches/${encodeURIComponent(id)}/complete`, { method: 'POST' }),
+      completeMatch: async (id) => request(`/matches/${encodeURIComponent(id)}/complete`, { method: 'POST' }),
       scorecard: async (id) => request(`/matches/${encodeURIComponent(id)}/scorecard`),
       liveScorecard: async (id) => request(`/matches/${encodeURIComponent(id)}/live`),
     },
