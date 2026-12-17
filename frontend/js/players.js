@@ -12,9 +12,6 @@
   } = window.CricMateUtils;
   const api = window.CricMateAPI;
 
-  const TEAMS_KEY = 'cricmate_teams';
-  const PLAYERS_KEY = 'cricmate_players';
-
   const ROLE_LABELS = {
     BATSMAN: 'Batsman',
     BOWLER: 'Bowler',
@@ -32,29 +29,6 @@
     'Medium Pace Bowler': 'Medium Pace Bowler',
     'Spin Bowler': 'Spin Bowler',
   };
-
-  function readStorage(key) {
-    try {
-      const raw = window.sessionStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function writeStorage(key, data) {
-    window.sessionStorage.setItem(key, JSON.stringify(data));
-  }
-
-  function generatePlayerId(players) {
-    let maxNum = 0;
-    players.forEach((p) => {
-      const m = /^player_(\d+)$/.exec(String(p.id || ''));
-      if (m) maxNum = Math.max(maxNum, Number(m[1]));
-    });
-    return `player_${String(maxNum + 1).padStart(3, '0')}`;
-  }
 
   function normalizeRoleCode(role) {
     const r = String(role || '').trim();
@@ -166,55 +140,54 @@
   qs('#close-existing-modal').addEventListener('click', () => existingModal.classList.remove('open'));
   qs('#cancel-existing-modal').addEventListener('click', () => existingModal.classList.remove('open'));
 
-  qs('#open-existing-player-btn').addEventListener('click', () => {
+  qs('#open-existing-player-btn').addEventListener('click', async () => {
     if (!currentTeam) return;
     existingModal.classList.add('open');
     const sel = qs('#existing-player-select');
-    const others = readStorage(PLAYERS_KEY).filter((p) => String(p.teamId) !== String(currentTeam.id));
-    if (!others.length) {
-      sel.innerHTML = '<option value="">No external players available</option>';
-    } else {
-      const teamNameMap = new Map(allTeams.map((t) => [String(t.id), t.name]));
-      sel.innerHTML = others
-        .map(
-          (p) =>
-            `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(ROLE_LABELS[p.role] || p.role)}${teamNameMap.get(String(p.teamId)) ? ' • ' + escapeHtml(teamNameMap.get(String(p.teamId))) : ''})</option>`
-        )
-        .join('');
+    sel.innerHTML = '<option value="">Loading players...</option>';
+    try {
+      const res = await api.players.list();
+      const others = (res.data || []).filter((p) => String(p.currentTeamId) !== String(currentTeam.id));
+      if (!others.length) {
+        sel.innerHTML = '<option value="">No external players available</option>';
+      } else {
+        sel.innerHTML = others
+          .map(
+            (p) =>
+              `<option value="${escapeHtml(p.id)}">${escapeHtml(p.fullName || p.name)} (${escapeHtml(ROLE_LABELS[p.playerRole] || p.playerRole)}${p.currentTeamName ? ' • ' + escapeHtml(p.currentTeamName) : ''})</option>`
+          )
+          .join('');
+      }
+    } catch (err) {
+      sel.innerHTML = '<option value="">Failed to load players</option>';
+      showToast(err.userMessage || 'Failed to load players.', 'error');
     }
   });
 
-  qs('#existing-player-form').addEventListener('submit', (e) => {
+  qs('#existing-player-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const existingId = qs('#existing-player-select').value;
     if (!existingId || !currentTeam) return;
     const jerseyVal = qs('#existing-player-jersey').value;
-    const allPlayers = readStorage(PLAYERS_KEY);
-    const target = allPlayers.find((p) => String(p.id) === String(existingId));
-    if (!target) return;
-    const nextJersey = jerseyVal ? Number(jerseyVal) : Number(target.jerseyNumber);
-    const dupJersey = allPlayers.find(
-      (p) => String(p.teamId) === String(currentTeam.id) && Number(p.jerseyNumber) === nextJersey && String(p.id) !== String(existingId)
-    );
-    if (dupJersey) {
-      showToast(`Jersey #${nextJersey} is already taken in ${currentTeam.name}.`, 'error');
-      return;
+    try {
+      const res = await api.teams.addPlayer(currentTeam.id, {
+        existingPlayerId: existingId,
+        jerseyNumber: jerseyVal ? Number(jerseyVal) : undefined,
+      });
+      selectedPlayerId = res.data?.id || existingId;
+      existingModal.classList.remove('open');
+      showToast('Player transferred to team squad.');
+      await loadSquad(currentTeam.id);
+    } catch (err) {
+      showToast(err.userMessage || 'Could not transfer player.', 'error');
     }
-    const updated = allPlayers.map((p) =>
-      String(p.id) === String(existingId) ? { ...p, teamId: currentTeam.id, jerseyNumber: nextJersey } : p
-    );
-    writeStorage(PLAYERS_KEY, updated);
-    selectedPlayerId = existingId;
-    existingModal.classList.remove('open');
-    showToast('Player transferred to team squad.');
-    loadSquad(currentTeam.id);
   });
 
   function loadPlayerStats(playerId) {
     selectedPlayerId = String(playerId);
     const wrap = qs('#player-stats-wrap');
     const actionsEl = qs('#player-actions-wrap');
-    const p = readStorage(PLAYERS_KEY).find((item) => String(item.id) === selectedPlayerId);
+    const p = currentPlayers.find((item) => String(item.id) === selectedPlayerId);
 
     if (!p) {
       wrap.innerHTML = '';
@@ -222,13 +195,17 @@
       return;
     }
 
+    const pName = p.fullName || p.name;
+    const pRole = p.playerRole || p.role;
+    const pPhoto = p.profileImageUrl || p.photo;
+
     const canManage =
       currentTeam &&
       canManageAny &&
       (hasAnyRole(user, ['ROLE_ADMIN']) || String(currentTeam.managerUserId) === String(user.id));
 
-    qs('#player-stats-title').textContent = `${p.name} (#${p.jerseyNumber ?? '-'})`;
-    qs('#player-stats-subtitle').textContent = `${ROLE_LABELS[p.role] || p.role}${p.country ? ' • ' + p.country : ''}${p.age ? ' • Age ' + p.age : ''} • ${p.battingStyle || 'Right Hand'} • ${p.bowlingStyle || 'None'}`;
+    qs('#player-stats-title').textContent = `${pName} (#${p.jerseyNumber ?? '-'})`;
+    qs('#player-stats-subtitle').textContent = `${ROLE_LABELS[pRole] || pRole}${p.country ? ' • ' + p.country : ''}${p.age ? ' • Age ' + p.age : ''} • ${p.battingStyle || 'RIGHT_HANDED'} • ${p.bowlingStyle || 'NONE'}`;
 
     if (canManage) {
       actionsEl.innerHTML = `
@@ -236,13 +213,16 @@
         <button type="button" class="btn btn-danger btn-sm" id="remove-player-btn">Delete Player</button>
       `;
       qs('#edit-player-btn').addEventListener('click', () => openPlayerModal(p));
-      qs('#remove-player-btn').addEventListener('click', () => {
-        if (!window.confirm(`Delete ${p.name} from ${currentTeam.name}?`)) return;
-        const remaining = readStorage(PLAYERS_KEY).filter((item) => String(item.id) !== String(p.id));
-        writeStorage(PLAYERS_KEY, remaining);
-        showToast('Player deleted from sessionStorage.');
-        selectedPlayerId = null;
-        loadSquad(currentTeam.id);
+      qs('#remove-player-btn').addEventListener('click', async () => {
+        if (!window.confirm(`Delete ${pName} from ${currentTeam.name}?`)) return;
+        try {
+          await api.players.remove(p.id);
+          showToast('Player deleted from database.');
+          selectedPlayerId = null;
+          await loadSquad(currentTeam.id);
+        } catch (err) {
+          showToast(err.userMessage || 'Failed to delete player.', 'error');
+        }
       });
     } else {
       actionsEl.innerHTML = '';
@@ -251,13 +231,13 @@
     wrap.innerHTML = `
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
         ${
-          p.photo
-            ? `<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border)">`
+          pPhoto
+            ? `<img src="${escapeHtml(pPhoto)}" alt="${escapeHtml(pName)}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border)">`
             : `<div class="team-avatar" style="width:64px;height:64px;font-size:20px">#${escapeHtml(p.jerseyNumber ?? '-')}</div>`
         }
         <div>
-          <div style="font-weight:800;font-size:17px">${escapeHtml(p.name)}</div>
-          <div class="muted" style="font-size:13px">${escapeHtml(currentTeam?.name || '')} &bull; ${escapeHtml(ROLE_LABELS[p.role] || p.role)}</div>
+          <div style="font-weight:800;font-size:17px">${escapeHtml(pName)}</div>
+          <div class="muted" style="font-size:13px">${escapeHtml(currentTeam?.name || '')} &bull; ${escapeHtml(ROLE_LABELS[pRole] || pRole)}</div>
           <div class="muted" style="font-size:12.5px">Country: ${escapeHtml(p.country || 'Not specified')} &bull; Age: ${escapeHtml(p.age ?? '-')}</div>
         </div>
       </div>
@@ -268,11 +248,11 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Batting</div>
-          <div class="kpi-value" style="font-size:16px">${escapeHtml(p.battingStyle || 'Right Hand')}</div>
+          <div class="kpi-value" style="font-size:16px">${escapeHtml(p.battingStyle || 'RIGHT_HANDED')}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Bowling</div>
-          <div class="kpi-value" style="font-size:16px">${escapeHtml(p.bowlingStyle || 'None')}</div>
+          <div class="kpi-value" style="font-size:16px">${escapeHtml(p.bowlingStyle || 'NONE')}</div>
         </div>
       </div>
     `;
@@ -284,8 +264,10 @@
     const roleFilter = qs('#player-role-filter').value;
 
     const filtered = currentPlayers.filter((p) => {
-      const matchText = !q || `${p.name} ${p.jerseyNumber} ${p.role} ${p.country || ''}`.toLowerCase().includes(q);
-      const matchRole = !roleFilter || normalizeRoleCode(p.role) === roleFilter;
+      const pName = p.fullName || p.name || '';
+      const pRole = p.playerRole || p.role || '';
+      const matchText = !q || `${pName} ${p.jerseyNumber} ${pRole} ${p.country || ''}`.toLowerCase().includes(q);
+      const matchRole = !roleFilter || normalizeRoleCode(pRole) === roleFilter;
       return matchText && matchRole;
     });
 
@@ -313,13 +295,15 @@
           </thead>
           <tbody>
             ${filtered
-              .map(
-                (p) => `
+              .map((p) => {
+                const pName = p.fullName || p.name;
+                const pRole = p.playerRole || p.role;
+                return `
               <tr>
                 <td class="mono">${escapeHtml(p.jerseyNumber ?? '-')}</td>
-                <td><strong>${escapeHtml(p.name)}</strong></td>
+                <td><strong>${escapeHtml(pName)}</strong></td>
                 <td class="mono">${escapeHtml(p.age ?? '-')}</td>
-                <td>${escapeHtml(ROLE_LABELS[p.role] || p.role)} ${p.wicketkeeper ? '<span class="badge badge-amber">WK</span>' : ''}</td>
+                <td>${escapeHtml(ROLE_LABELS[pRole] || pRole)} ${p.wicketkeeper ? '<span class="badge badge-amber">WK</span>' : ''}</td>
                 <td>
                   <div style="display:flex;gap:6px">
                     <button type="button" class="btn btn-secondary btn-sm" data-select-player="${escapeHtml(p.id)}">View</button>
@@ -328,8 +312,8 @@
                   </div>
                 </td>
               </tr>
-            `
-              )
+            `;
+              })
               .join('')}
           </tbody>
         </table>
@@ -344,22 +328,32 @@
       btn.addEventListener('click', () => openPlayerModal(pMap.get(btn.dataset.editRow)))
     );
     listWrap.querySelectorAll('[data-remove-row]').forEach((btn) =>
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const pl = pMap.get(btn.dataset.removeRow);
-        if (!pl || !window.confirm(`Delete ${pl.name} from ${currentTeam.name}?`)) return;
-        const remaining = readStorage(PLAYERS_KEY).filter((item) => String(item.id) !== String(pl.id));
-        writeStorage(PLAYERS_KEY, remaining);
-        showToast('Player deleted.');
-        if (String(selectedPlayerId) === String(pl.id)) selectedPlayerId = null;
-        loadSquad(currentTeam.id);
+        const pName = pl?.fullName || pl?.name || 'player';
+        if (!pl || !window.confirm(`Delete ${pName} from ${currentTeam.name}?`)) return;
+        try {
+          await api.players.remove(pl.id);
+          showToast('Player deleted from database.');
+          if (String(selectedPlayerId) === String(pl.id)) selectedPlayerId = null;
+          await loadSquad(currentTeam.id);
+        } catch (err) {
+          showToast(err.userMessage || 'Failed to delete player.', 'error');
+        }
       })
     );
   }
 
-  function loadSquad(teamId) {
+  async function loadSquad(teamId) {
     currentTeam = allTeams.find((t) => String(t.id) === String(teamId)) || null;
     if (!currentTeam) return;
-    currentPlayers = readStorage(PLAYERS_KEY).filter((p) => String(p.teamId) === String(currentTeam.id));
+    try {
+      const res = await api.teams.listPlayers(currentTeam.id);
+      currentPlayers = Array.isArray(res.data) ? res.data : [];
+    } catch (err) {
+      currentPlayers = [];
+      renderErrorBanner(errorEl, err);
+    }
 
     const canManage =
       canManageAny &&
@@ -382,8 +376,15 @@
     }
   }
 
-  function boot() {
-    allTeams = readStorage(TEAMS_KEY);
+  async function boot() {
+    try {
+      const res = await api.teams.list();
+      allTeams = Array.isArray(res.data) ? res.data : [];
+    } catch (err) {
+      renderErrorBanner(errorEl, err, boot);
+      return;
+    }
+
     if (!allTeams.length) {
       teamSelect.innerHTML = '<option value="">No teams available</option>';
       renderEmpty(
@@ -411,13 +412,13 @@
       loadSquad(teamSelect.value);
     });
 
-    loadSquad(teamSelect.value);
+    await loadSquad(teamSelect.value);
     if (getParam('action') === 'add' && !qs('#open-add-player-btn').classList.contains('hidden')) {
       openPlayerModal(null);
     }
   }
 
-  qs('#player-form').addEventListener('submit', (e) => {
+  qs('#player-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const editId = qs('#player-edit-id').value;
     const selectedTeamId = qs('#player-team-select')?.value || currentTeam?.id || '';
@@ -433,58 +434,38 @@
       return;
     }
 
-    const allPlayers = readStorage(PLAYERS_KEY);
-    const dupJersey = allPlayers.find(
-      (p) =>
-        String(p.teamId) === String(selectedTeamId) &&
-        Number(p.jerseyNumber) === jerseyNumber &&
-        String(p.id) !== String(editId)
-    );
-    if (dupJersey) {
-      showToast(`Jersey #${jerseyNumber} is already assigned in this team.`, 'error');
-      return;
-    }
-
-    const roleCode = qs('#player-role').value;
+    const roleCode = normalizeRoleCode(qs('#player-role').value);
     const batSel = qs('#player-bat');
     const bowlSel = qs('#player-bowl');
     const btn = qs('#save-player-btn');
     setButtonLoading(btn, true, 'Saving...');
 
     try {
-      const now = new Date().toISOString();
-      const record = {
-        id: editId || generatePlayerId(allPlayers),
-        teamId: String(selectedTeamId),
-        name,
-        photo: uploadedPhotoDataUrl || qs('#player-photo').value.trim(),
+      const payload = {
+        fullName: name,
+        profileImageUrl: uploadedPhotoDataUrl || qs('#player-photo').value.trim() || null,
         jerseyNumber,
         age: qs('#player-age').value ? Number(qs('#player-age').value) : null,
-        country: qs('#player-country').value.trim(),
-        role: ROLE_LABELS[roleCode] || 'Batsman',
-        battingStyleCode: batSel.value,
-        battingStyle: batSel.options[batSel.selectedIndex]?.text || 'Right Handed',
-        bowlingStyleCode: bowlSel.value,
-        bowlingStyle: bowlSel.options[bowlSel.selectedIndex]?.text || 'None',
+        country: qs('#player-country').value.trim() || null,
+        playerRole: roleCode,
+        battingStyle: batSel.value || 'RIGHT_HANDED',
+        bowlingStyle: bowlSel.value || 'NONE',
         wicketkeeper: qs('#player-wk').checked || roleCode === 'WICKETKEEPER',
-        createdAt: editId
-          ? allPlayers.find((p) => String(p.id) === String(editId))?.createdAt || now
-          : now,
-        updatedAt: now,
       };
 
-      const nextPlayers = editId
-        ? allPlayers.map((p) => (String(p.id) === String(editId) ? { ...p, ...record } : p))
-        : [record, ...allPlayers];
+      const res = editId
+        ? await api.players.update(editId, payload)
+        : await api.teams.addPlayer(selectedTeamId, payload);
 
-      writeStorage(PLAYERS_KEY, nextPlayers);
-      selectedPlayerId = record.id;
+      selectedPlayerId = res.data?.id || editId;
       closeModal();
-      showToast(editId ? 'Player updated in sessionStorage.' : 'Player added to sessionStorage!');
+      showToast(editId ? 'Player updated in database!' : 'Player saved permanently in database!');
       if (String(selectedTeamId) !== String(teamSelect.value)) {
         teamSelect.value = String(selectedTeamId);
       }
-      loadSquad(teamSelect.value);
+      await loadSquad(teamSelect.value);
+    } catch (err) {
+      showToast(err.userMessage || err.message || 'Failed to save player.', 'error');
     } finally {
       setButtonLoading(btn, false);
     }

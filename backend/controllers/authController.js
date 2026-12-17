@@ -56,8 +56,18 @@ async function updateMe(req, res, next) {
 
 async function forgotPassword(req, res, next) {
   try {
-    const data = await authService.forgotPassword({ email: req.body.email });
+    const requestOrigin = req.get('origin') || (req.get('host') ? `${req.protocol}://${req.get('host')}` : undefined);
+    const data = await authService.forgotPassword({ email: req.body.email, requestOrigin });
     res.json({ success: true, message: data.message, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function validateResetToken(req, res, next) {
+  try {
+    const data = await authService.validateResetToken(req.query.token);
+    res.json({ success: true, data });
   } catch (err) {
     next(err);
   }
@@ -65,8 +75,9 @@ async function forgotPassword(req, res, next) {
 
 async function resetPassword(req, res, next) {
   try {
-    await authService.resetPassword(req.body);
-    res.json({ success: true, message: 'Password reset successful', data: null });
+    const data = await authService.resetPassword(req.body);
+    res.clearCookie('cricmate_token', { path: '/' });
+    res.json({ success: true, message: data.message, data: null });
   } catch (err) {
     next(err);
   }
@@ -81,4 +92,14 @@ async function changePassword(req, res, next) {
   }
 }
 
-module.exports = { register, login, logout, me, updateMe, forgotPassword, resetPassword, changePassword };
+module.exports = {
+  register,
+  login,
+  logout,
+  me,
+  updateMe,
+  forgotPassword,
+  validateResetToken,
+  resetPassword,
+  changePassword,
+};

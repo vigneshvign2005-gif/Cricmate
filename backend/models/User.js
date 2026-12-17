@@ -13,6 +13,7 @@ const userSchema = new mongoose.Schema(
       default: ['ROLE_VIEWER'],
     },
     active: { type: Boolean, default: true },
+    tokenVersion: { type: Number, default: 0 },
     resetToken: { type: String, default: null },
     resetTokenExpiresAt: { type: Date, default: null },
   },

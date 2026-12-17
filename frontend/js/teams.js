@@ -12,32 +12,6 @@
   } = window.CricMateUtils;
   const api = window.CricMateAPI;
 
-  const TEAMS_KEY = 'cricmate_teams';
-  const PLAYERS_KEY = 'cricmate_players';
-
-  function readStorage(key) {
-    try {
-      const raw = window.sessionStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function writeStorage(key, data) {
-    window.sessionStorage.setItem(key, JSON.stringify(data));
-  }
-
-  function generateTeamId(teams) {
-    let maxNum = 0;
-    teams.forEach((t) => {
-      const m = /^team_(\d+)$/.exec(String(t.id || ''));
-      if (m) maxNum = Math.max(maxNum, Number(m[1]));
-    });
-    return `team_${String(maxNum + 1).padStart(3, '0')}`;
-  }
-
   const errorEl = qs('#page-error');
   let user;
   try {
@@ -167,12 +141,20 @@
     updateLogoPreview('');
   });
 
-  function loadTeamDetails(teamId) {
+  async function loadTeamDetails(teamId) {
     selectedTeamId = String(teamId);
     const wrap = qs('#team-detail-container');
     const actionsEl = qs('#team-detail-actions');
-    const teams = readStorage(TEAMS_KEY);
-    const team = teams.find((t) => String(t.id) === selectedTeamId);
+    let team;
+    try {
+      const res = await api.teams.get(selectedTeamId);
+      team = res.data;
+    } catch (err) {
+      wrap.innerHTML = '';
+      actionsEl.innerHTML = '';
+      renderErrorBanner(errorEl, err);
+      return;
+    }
 
     if (!team) {
       wrap.innerHTML = '';
@@ -180,8 +162,7 @@
       return;
     }
 
-    const allPlayers = readStorage(PLAYERS_KEY);
-    const players = allPlayers.filter((p) => String(p.teamId) === selectedTeamId);
+    const players = Array.isArray(team.players) ? team.players : [];
 
     const captainText = team.captain || team.captainName || 'Unassigned';
     const coachText = team.coach || team.coachName || 'Unassigned';
@@ -200,15 +181,16 @@
 
     if (canManageThisTeam) {
       qs('#edit-this-team-btn').addEventListener('click', () => openModal(team));
-      qs('#delete-this-team-btn').addEventListener('click', () => {
+      qs('#delete-this-team-btn').addEventListener('click', async () => {
         if (!window.confirm(`Delete team "${team.name}"?`)) return;
-        const remainingTeams = readStorage(TEAMS_KEY).filter((t) => String(t.id) !== String(team.id));
-        writeStorage(TEAMS_KEY, remainingTeams);
-        const updatedPlayers = readStorage(PLAYERS_KEY).filter((p) => String(p.teamId) !== String(team.id));
-        writeStorage(PLAYERS_KEY, updatedPlayers);
-        showToast('Team deleted from sessionStorage.');
-        selectedTeamId = null;
-        loadTeams();
+        try {
+          await api.teams.remove(team.id);
+          showToast('Team deleted from database.');
+          selectedTeamId = null;
+          await loadTeams();
+        } catch (err) {
+          showToast(err.userMessage || 'Failed to delete team.', 'error');
+        }
       });
     }
 
@@ -235,14 +217,14 @@
               <label class="form-label" for="captain-select">Assign Captain from Squad</label>
               <select id="captain-select" class="form-control">
                 <option value="">Unassigned</option>
-                ${players.map((p) => `<option value="${escapeHtml(p.id)}" ${String(team.captainPlayerId) === String(p.id) ? 'selected' : ''}>${escapeHtml(p.name)} (#${escapeHtml(p.jerseyNumber ?? '-')})</option>`).join('')}
+                ${players.map((p) => `<option value="${escapeHtml(p.id)}" ${String(team.captainPlayerId) === String(p.id) ? 'selected' : ''}>${escapeHtml(p.fullName || p.name)} (#${escapeHtml(p.jerseyNumber ?? '-')})</option>`).join('')}
               </select>
             </div>
             <div class="form-group">
               <label class="form-label" for="vc-select">Assign Vice-Captain</label>
               <select id="vc-select" class="form-control">
                 <option value="">Unassigned</option>
-                ${players.map((p) => `<option value="${escapeHtml(p.id)}" ${String(team.viceCaptainPlayerId) === String(p.id) ? 'selected' : ''}>${escapeHtml(p.name)} (#${escapeHtml(p.jerseyNumber ?? '-')})</option>`).join('')}
+                ${players.map((p) => `<option value="${escapeHtml(p.id)}" ${String(team.viceCaptainPlayerId) === String(p.id) ? 'selected' : ''}>${escapeHtml(p.fullName || p.name)} (#${escapeHtml(p.jerseyNumber ?? '-')})</option>`).join('')}
               </select>
             </div>
             <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end">
@@ -273,11 +255,11 @@
                 <tr>
                   <td class="mono">${escapeHtml(p.jerseyNumber ?? '-')}</td>
                   <td>
-                    <strong>${escapeHtml(p.name)}</strong>
+                    <strong>${escapeHtml(p.fullName || p.name)}</strong>
                     ${String(team.captainPlayerId) === String(p.id) ? '<span class="badge badge-green">C</span>' : ''}
                     ${String(team.viceCaptainPlayerId) === String(p.id) ? '<span class="badge badge-blue">VC</span>' : ''}
                   </td>
-                  <td>${escapeHtml(p.role || 'Batsman')} ${p.wicketkeeper ? '<span class="badge badge-amber">WK</span>' : ''}</td>
+                  <td>${escapeHtml(p.playerRole || p.role || 'Batsman')} ${p.wicketkeeper ? '<span class="badge badge-amber">WK</span>' : ''}</td>
                   <td class="muted">${escapeHtml(p.battingStyle || 'Right Hand')} / ${escapeHtml(p.bowlingStyle || 'None')}</td>
                   <td><a class="btn btn-outline btn-sm" href="players.html?teamId=${encodeURIComponent(team.id)}&playerId=${encodeURIComponent(p.id)}">Open</a></td>
                 </tr>
@@ -293,30 +275,31 @@
 
     const leadForm = qs('#leadership-form');
     if (leadForm) {
-      leadForm.addEventListener('submit', (e) => {
+      leadForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const capId = qs('#captain-select').value || null;
         const vcId = qs('#vc-select').value || null;
-        const capPlayer = players.find((p) => String(p.id) === String(capId));
-        const nextTeams = readStorage(TEAMS_KEY).map((t) =>
-          String(t.id) === String(team.id)
-            ? {
-                ...t,
-                captainPlayerId: capId,
-                viceCaptainPlayerId: vcId,
-                captain: capPlayer ? capPlayer.name : t.captain,
-                updatedAt: new Date().toISOString(),
-              }
-            : t
-        );
-        writeStorage(TEAMS_KEY, nextTeams);
-        showToast('Captain & vice-captain updated.');
-        loadTeams();
+        const saveBtn = qs('#save-leadership-btn');
+        setButtonLoading(saveBtn, true, 'Saving...');
+        try {
+          await api.teams.update(team.id, {
+            name: team.name,
+            city: team.city || team.homeGround || 'TBD',
+            captainPlayerId: capId,
+            viceCaptainPlayerId: vcId,
+          });
+          showToast('Captain & vice-captain updated in database.');
+          await loadTeams();
+        } catch (err) {
+          showToast(err.userMessage || 'Failed to update leadership.', 'error');
+        } finally {
+          setButtonLoading(saveBtn, false);
+        }
       });
     }
   }
 
-  function loadTeams() {
+  async function loadTeams() {
     if (canCreate) renderErrorBanner(errorEl, null);
     const listEl = qs('#teams-list-container');
     qs('#teams-panel-title').textContent = mineOnly ? 'My Teams' : 'All Registered Teams';
@@ -324,8 +307,14 @@
     const search = qs('#team-search-input').value.trim().toLowerCase();
     const citySel = qs('#team-city-filter');
     const sortSel = qs('#team-sort-select');
-    const allTeams = readStorage(TEAMS_KEY);
-    const allPlayers = readStorage(PLAYERS_KEY);
+    let allTeams = [];
+    try {
+      const res = await api.teams.list(mineOnly ? { mine: true } : {});
+      allTeams = Array.isArray(res.data) ? res.data : [];
+    } catch (err) {
+      renderErrorBanner(errorEl, err, loadTeams);
+      return;
+    }
 
     if (citySel) {
       const cities = Array.from(new Set(allTeams.map((t) => t.city).filter(Boolean))).sort();
@@ -339,7 +328,7 @@
       if (mineOnly && String(t.managerUserId) !== String(user.id)) return false;
       if (citySel && citySel.value && t.city !== citySel.value) return false;
       if (!search) return true;
-      const hay = `${t.name} ${t.shortName} ${t.city || ''} ${t.homeGround || ''} ${t.captain || ''} ${t.coach || ''}`.toLowerCase();
+      const hay = `${t.name} ${t.shortName} ${t.city || ''} ${t.homeGround || ''} ${t.captainName || ''} ${t.coachName || ''}`.toLowerCase();
       return hay.includes(search);
     });
 
@@ -374,7 +363,7 @@
         const logoHtml = logo
           ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(t.shortName)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--border)">`
           : `<div class="team-avatar">${escapeHtml(t.shortName)}</div>`;
-        const playerCount = allPlayers.filter((p) => String(p.teamId) === String(t.id)).length;
+        const playerCount = Number(t.playerCount ?? 0);
         return `
           <div class="entity-card" style="${String(selectedTeamId) === String(t.id) ? 'border-color:var(--primary);background:var(--primary-soft)' : ''}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -408,24 +397,25 @@
       btn.addEventListener('click', () => openModal(byId.get(btn.dataset.editTeam)))
     );
     listEl.querySelectorAll('[data-delete-team]').forEach((btn) =>
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const team = byId.get(btn.dataset.deleteTeam);
         if (!team || !window.confirm(`Delete team "${team.name}"?`)) return;
-        const remainingTeams = readStorage(TEAMS_KEY).filter((t) => String(t.id) !== String(team.id));
-        writeStorage(TEAMS_KEY, remainingTeams);
-        const remainingPlayers = readStorage(PLAYERS_KEY).filter((p) => String(p.teamId) !== String(team.id));
-        writeStorage(PLAYERS_KEY, remainingPlayers);
-        showToast('Team deleted.');
-        if (String(selectedTeamId) === String(team.id)) selectedTeamId = null;
-        loadTeams();
+        try {
+          await api.teams.remove(team.id);
+          showToast('Team deleted from database.');
+          if (String(selectedTeamId) === String(team.id)) selectedTeamId = null;
+          await loadTeams();
+        } catch (err) {
+          showToast(err.userMessage || 'Failed to delete team.', 'error');
+        }
       })
     );
 
     const targetId = selectedTeamId && byId.has(String(selectedTeamId)) ? selectedTeamId : loadedTeams[0].id;
-    loadTeamDetails(targetId);
+    await loadTeamDetails(targetId);
   }
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
     if (!canCreate) {
@@ -443,57 +433,41 @@
       return;
     }
 
-    const teams = readStorage(TEAMS_KEY);
-    const duplicate = teams.find(
-      (t) => t.name.trim().toLowerCase() === name.toLowerCase() && String(t.id) !== String(editId)
-    );
-    if (duplicate) {
-      showToast(`Team "${name}" already exists.`, 'error');
-      return;
-    }
-
     const btn = qs('#save-team-btn');
     isSubmitting = true;
     setButtonLoading(btn, true, editId ? 'Saving...' : 'Saving Team...');
 
     try {
-      const now = new Date().toISOString();
       const logoVal = uploadedLogoDataUrl || qs('#team-logo').value.trim();
-      const record = {
-        id: editId || generateTeamId(teams),
+      const payload = {
         name,
         shortName,
-        logo: logoVal,
-        captain: qs('#team-captain').value.trim(),
-        coach: qs('#team-coach').value.trim(),
+        logoUrl: logoVal || null,
+        captainName: qs('#team-captain').value.trim() || null,
+        coachName: qs('#team-coach').value.trim() || null,
         homeGround: qs('#team-ground').value.trim() || city,
         city,
-        description: qs('#team-description').value.trim(),
-        contactInfo: qs('#team-contact').value.trim(),
-        managerUserId: editId
-          ? teams.find((t) => String(t.id) === String(editId))?.managerUserId || String(user.id)
-          : String(user.id),
-        createdAt: editId
-          ? teams.find((t) => String(t.id) === String(editId))?.createdAt || now
-          : now,
-        updatedAt: now,
+        description: qs('#team-description').value.trim() || null,
+        contactInfo: qs('#team-contact').value.trim() || null,
       };
 
-      const nextTeams = editId
-        ? teams.map((t) => (String(t.id) === String(editId) ? { ...t, ...record } : t))
-        : [record, ...teams];
+      const res = editId
+        ? await api.teams.update(editId, payload)
+        : await api.teams.create(payload);
 
-      writeStorage(TEAMS_KEY, nextTeams);
-      selectedTeamId = record.id;
+      const savedTeam = res.data;
+      selectedTeamId = savedTeam?.id || editId;
       mineOnly = true;
       qs('#tab-my-teams').classList.add('active');
       qs('#tab-all-teams').classList.remove('active');
       closeModal({ resetForm: true });
-      showToast(editId ? 'Team updated in sessionStorage.' : 'Team created successfully!');
+      showToast(editId ? 'Team updated in database!' : 'Team saved permanently in database!');
       if (window.location.search.includes('action=create')) {
         window.history.replaceState({}, '', `teams.html?teamId=${encodeURIComponent(selectedTeamId)}`);
       }
-      loadTeams();
+      await loadTeams();
+    } catch (err) {
+      showToast(err.userMessage || err.message || 'Failed to save team.', 'error');
     } finally {
       isSubmitting = false;
       setButtonLoading(btn, false);

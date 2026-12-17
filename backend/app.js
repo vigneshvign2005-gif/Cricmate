@@ -74,8 +74,23 @@ app.use('/api', teamPlayerRoutes);
 app.use('/api/tournaments', tournamentRoutes);
 app.use('/api', matchScoringRoutes);
 
-// Serve HTML5 frontend statically
+// Clean page routes (extensionless aliases)
 const frontendDir = path.join(__dirname, '..', 'frontend');
+const pageAliases = {
+  '/login': 'login.html',
+  '/register': 'register.html',
+  '/forgot-password': 'forgot-password.html',
+  '/reset-password': 'reset-password.html',
+  '/admin/dashboard': 'admin-dashboard.html',
+  '/player/dashboard': 'player-dashboard.html',
+};
+Object.entries(pageAliases).forEach(([routePath, fileName]) => {
+  app.get(routePath, (req, res) => {
+    res.sendFile(path.join(frontendDir, fileName));
+  });
+});
+
+// Serve HTML5 frontend statically
 app.use(express.static(frontendDir));
 
 app.use('/api/*', (req, res) => {

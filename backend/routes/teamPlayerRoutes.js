@@ -18,6 +18,7 @@ router.post(
 );
 
 router.get('/teams', authenticate, ctrl.listTeams);
+router.get('/teams/my', authenticate, ctrl.getMyTeam);
 router.get('/teams/:id', authenticate, ctrl.getTeam);
 router.put(
   '/teams/:id',

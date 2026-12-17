@@ -39,28 +39,6 @@
   });
   api.updateHealthBadge();
 
-  function readSessionList(key) {
-    try {
-      const raw = window.sessionStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function resolveMyTeam(teams, players) {
-    const owned = teams.find((t) => String(t.managerUserId) === String(user.id));
-    if (owned) return owned;
-    const matchedPlayer = players.find(
-      (p) => String(p.name || '').trim().toLowerCase() === String(user.fullName || '').trim().toLowerCase()
-    );
-    if (matchedPlayer) {
-      return teams.find((t) => String(t.id) === String(matchedPlayer.teamId)) || null;
-    }
-    return null;
-  }
-
   function extractWinningMargin(m) {
     const summary = String(m.resultSummary || '').trim();
     if (!summary) return '-';
@@ -80,19 +58,22 @@
     renderLoading(rWrap, 'Loading match results...');
 
     try {
-      const teams = readSessionList('cricmate_teams');
-      const players = readSessionList('cricmate_players');
-      const tournaments = readSessionList('cricmate_tournaments');
-      const registrations = readSessionList('cricmate_registrations');
-      const matchesRes = await api.matches.listAll();
-      const allMatches = matchesRes.data || [];
+      const [myTeamRes, tournsRes, regsRes, matchesRes] = await Promise.all([
+        api.teams.my(),
+        api.tournaments.list().catch(() => ({ data: [] })),
+        api.registrations.list().catch(() => ({ data: [] })),
+        api.matches.listAll().catch(() => ({ data: [] })),
+      ]);
 
-      const myTeam = resolveMyTeam(teams, players);
+      const myTeam = myTeamRes?.data || null;
+      const tournaments = Array.isArray(tournsRes?.data) ? tournsRes.data : [];
+      const registrations = Array.isArray(regsRes?.data) ? regsRes.data : [];
+      const allMatches = Array.isArray(matchesRes?.data) ? matchesRes.data : [];
 
       // 1. My Team
       const logoEl = qs('#pl-kpi-logo');
       if (myTeam) {
-        const squadCount = players.filter((p) => String(p.teamId) === String(myTeam.id)).length;
+        const squadCount = Array.isArray(myTeam.players) ? myTeam.players.length : Number(myTeam.playerCount || 0);
         const logo = myTeam.logo || myTeam.logoUrl || '';
         logoEl.innerHTML = logo
           ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(myTeam.shortName)}" style="width:32px;height:32px;border-radius:8px;object-fit:cover;border:1px solid var(--border)">`

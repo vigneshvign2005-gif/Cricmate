@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const config = require('../config/env');
+const { User } = require('../models');
 const { unauthorized, forbidden } = require('../utils/errors');
 
 function extractToken(req) {
@@ -13,13 +14,19 @@ function extractToken(req) {
   return null;
 }
 
-function authenticate(req, res, next) {
+async function authenticate(req, res, next) {
   try {
     const token = extractToken(req);
     if (!token) {
       return next(unauthorized('Authentication token missing. Please log in.'));
     }
     const payload = jwt.verify(token, config.jwt.secret);
+    if (payload.tv !== undefined) {
+      const dbUser = await User.findById(payload.uid).select('tokenVersion active').lean();
+      if (!dbUser || !dbUser.active || (dbUser.tokenVersion || 0) !== payload.tv) {
+        return next(unauthorized('Session invalidated. Please log in again.'));
+      }
+    }
     req.user = {
       id: payload.uid,
       email: payload.email,

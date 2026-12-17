@@ -24,6 +24,16 @@ async function listTeams(req, res, next) {
   }
 }
 
+async function getMyTeam(req, res, next) {
+  try {
+    const teams = await teamService.listTeams({ mine: true, userId: req.user?.id });
+    const primary = teams[0] ? await teamService.getTeamDetail(teams[0].id) : null;
+    res.json({ success: true, data: primary, teams });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function getTeam(req, res, next) {
   try {
     const team = await teamService.getTeamDetail(req.params.id);
@@ -139,6 +149,7 @@ async function removePlayerFromTeam(req, res, next) {
 module.exports = {
   createTeam,
   listTeams,
+  getMyTeam,
   getTeam,
   updateTeam,
   deleteTeam,

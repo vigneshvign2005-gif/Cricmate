@@ -52,25 +52,18 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
-  function readSessionList(key) {
+  let myTeamSummary = null;
+  if (!isAdmin) {
     try {
-      const raw = window.sessionStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      const myRes = await api.teams.my();
+      myTeamSummary = myRes?.data || null;
     } catch (_) {
-      return [];
+      myTeamSummary = null;
     }
   }
 
-  function resolvePlayerTeamInfo(u) {
-    const teams = readSessionList('cricmate_teams');
-    const players = readSessionList('cricmate_players');
-    const ownedTeam = teams.find((t) => String(t.managerUserId) === String(u.id));
-    const matchedPlayer = players.find(
-      (p) => String(p.name || '').trim().toLowerCase() === String(u.fullName || '').trim().toLowerCase()
-    );
-    const playerTeam = ownedTeam || (matchedPlayer ? teams.find((t) => String(t.id) === String(matchedPlayer.teamId)) : null);
-    return { team: playerTeam, player: matchedPlayer };
+  function resolvePlayerTeamInfo() {
+    return { team: myTeamSummary, player: null };
   }
 
   function renderAvatar(u) {
@@ -115,8 +108,7 @@
     if (!isAdmin) {
       const { team, player } = resolvePlayerTeamInfo(u);
       if (team) {
-        const players = readSessionList('cricmate_players');
-        const squadCount = players.filter((p) => String(p.teamId) === String(team.id)).length;
+        const squadCount = Array.isArray(team.players) ? team.players.length : Number(team.playerCount || 0);
         metaItems.push({
           label: 'Team',
           value: `${team.name}${team.shortName ? ` (${team.shortName})` : ''} • ${squadCount} Players`,

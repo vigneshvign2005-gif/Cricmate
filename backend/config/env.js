@@ -31,6 +31,15 @@ const config = {
   },
   corsAllowedOrigins: envOrigins.length > 0 ? [...new Set([...defaultOrigins, ...envOrigins])] : defaultOrigins,
   cookieSecure: process.env.COOKIE_SECURE === 'true',
+  appBaseUrl: (process.env.APP_BASE_URL || process.env.CLIENT_URL || `http://localhost:${Number(process.env.PORT) || 5000}`).replace(/\/+$/, ''),
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT) || 587,
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@cricmate.app',
+  },
 };
 
 module.exports = config;

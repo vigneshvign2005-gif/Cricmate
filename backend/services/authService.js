@@ -2,8 +2,13 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const config = require('../config/env');
-const { User, AuditLog } = require('../models');
+const { User, AuditLog, PasswordResetToken } = require('../models');
+const emailService = require('./emailService');
 const { badRequest, conflict, forbidden, notFound, unauthorized } = require('../utils/errors');
+
+function hashResetToken(rawToken) {
+  return crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
+}
 
 function safeUserRow(user) {
   return {
@@ -25,6 +30,7 @@ function signAccessToken(user) {
       email: user.email,
       fullName: user.fullName,
       roles: user.roles,
+      tv: user.tokenVersion || 0,
     },
     config.jwt.secret,
     { expiresIn: config.jwt.expiresIn }
@@ -111,35 +117,122 @@ async function updateMe(userId, { fullName, phone, profileImageUrl }) {
   return safeUserRow(user);
 }
 
-async function forgotPassword({ email }) {
+async function forgotPassword({ email, requestOrigin }) {
+  const genericMsg = 'If an account with that email exists, we have sent a password reset link.';
   const normalizedEmail = String(email || '').trim().toLowerCase();
-  const user = await User.findOne({ email: normalizedEmail });
-  if (!user) {
-    return { message: 'If that email exists, password reset instructions have been issued.' };
+  if (!normalizedEmail) {
+    return { message: genericMsg };
   }
-  const resetToken = crypto.randomBytes(20).toString('hex');
-  user.resetToken = resetToken;
-  user.resetTokenExpiresAt = new Date(Date.now() + 3600000);
-  await user.save();
-  return {
-    message: 'Password reset token issued.',
-    resetToken: process.env.NODE_ENV === 'production' ? undefined : resetToken,
-  };
+
+  const user = await User.findOne({ email: normalizedEmail });
+  if (!user || !user.active) {
+    return { message: genericMsg };
+  }
+
+  await PasswordResetToken.updateMany(
+    { userId: user._id, used: false },
+    { $set: { used: true, usedAt: new Date() } }
+  );
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashResetToken(rawToken);
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+  await PasswordResetToken.create({
+    userId: user._id,
+    tokenHash,
+    expiresAt,
+    used: false,
+  });
+
+  const baseUrl = (process.env.APP_BASE_URL || process.env.CLIENT_URL || requestOrigin || config.appBaseUrl).replace(/\/+$/, '');
+  const resetUrl = `${baseUrl}/reset-password?token=${rawToken}`;
+
+  await emailService.sendPasswordResetEmail({
+    to: user.email,
+    resetUrl,
+  });
+
+  await AuditLog.create({
+    actorUser: user._id,
+    action: 'PASSWORD_RESET_REQUESTED',
+    entityType: 'USER',
+    entityId: user._id.toString(),
+    details: 'Password reset link issued',
+  });
+
+  return { message: genericMsg };
+}
+
+async function validateResetToken(rawToken) {
+  const tokenStr = String(rawToken || '').trim();
+  if (!tokenStr) {
+    throw badRequest('Invalid reset link.');
+  }
+  const tokenHash = hashResetToken(tokenStr);
+  const record = await PasswordResetToken.findOne({ tokenHash }).lean();
+  if (!record) {
+    throw badRequest('Invalid reset link.');
+  }
+  if (record.used) {
+    throw badRequest('Reset link has already been used.');
+  }
+  if (new Date(record.expiresAt) <= new Date()) {
+    throw badRequest('Reset link has expired.');
+  }
+  return { valid: true };
 }
 
 async function resetPassword({ token, newPassword }) {
-  const user = await User.findOne({
-    resetToken: token,
-    resetTokenExpiresAt: { $gt: new Date() },
-  });
-  if (!user) {
-    throw badRequest('Invalid or expired password reset token');
+  const pwd = String(newPassword || '');
+  if (pwd.length < 8) {
+    throw badRequest('Password must be at least 8 characters long.');
   }
-  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  if (!/[A-Za-z]/.test(pwd) || !/[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(pwd)) {
+    throw badRequest('Password must include at least one letter and one number or special character.');
+  }
+
+  const tokenStr = String(token || '').trim();
+  if (!tokenStr) {
+    throw badRequest('Invalid reset link.');
+  }
+
+  const tokenHash = hashResetToken(tokenStr);
+  const record = await PasswordResetToken.findOne({ tokenHash });
+  if (!record) {
+    throw badRequest('Invalid reset link.');
+  }
+  if (record.used) {
+    throw badRequest('Reset link has already been used.');
+  }
+  if (new Date(record.expiresAt) <= new Date()) {
+    throw badRequest('Reset link has expired.');
+  }
+
+  const user = await User.findById(record.userId);
+  if (!user || !user.active) {
+    throw badRequest('Invalid reset link.');
+  }
+
+  user.passwordHash = await bcrypt.hash(pwd, 10);
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   user.resetToken = null;
   user.resetTokenExpiresAt = null;
   await user.save();
-  return { message: 'Password reset completed successfully.' };
+
+  record.used = true;
+  record.usedAt = new Date();
+  await record.save();
+
+  await AuditLog.create({
+    actorUser: user._id,
+    action: 'PASSWORD_RESET_COMPLETED',
+    entityType: 'USER',
+    entityId: user._id.toString(),
+    details: 'Password reset via email token',
+  });
+
+  return { message: 'Password Changed Successfully!' };
 }
 
 async function changePassword(userId, { currentPassword, newPassword }) {
@@ -148,6 +241,7 @@ async function changePassword(userId, { currentPassword, newPassword }) {
   const ok = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!ok) throw unauthorized('Current password is incorrect');
   user.passwordHash = await bcrypt.hash(newPassword, 10);
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
   await AuditLog.create({
     actorUser: user._id,
@@ -166,6 +260,7 @@ module.exports = {
   getMe,
   updateMe,
   forgotPassword,
+  validateResetToken,
   resetPassword,
   changePassword,
 };

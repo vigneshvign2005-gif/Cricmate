@@ -5,7 +5,8 @@ const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const db = require('../config/db');
 const app = require('../app');
-const { User, Team, Player, Match, AuditLog } = require('../models');
+const crypto = require('node:crypto');
+const { User, Team, Player, Match, AuditLog, PasswordResetToken } = require('../models');
 
 function makeChain(result) {
   const chain = {
@@ -41,6 +42,7 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
       teams: [],
       players: [],
       auditLogs: [],
+      resetTokens: [],
     };
 
     originals.isDatabaseConnected = db.isDatabaseConnected;
@@ -58,6 +60,31 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     originals.PlayerCreate = Player.create;
     originals.MatchFind = Match.find;
     originals.AuditCreate = AuditLog.create;
+    originals.ResetUpdateMany = PasswordResetToken.updateMany;
+    originals.ResetCreate = PasswordResetToken.create;
+    originals.ResetFindOne = PasswordResetToken.findOne;
+
+    PasswordResetToken.updateMany = async (filter, update) => {
+      store.resetTokens.forEach((rt) => {
+        if (String(rt.userId) === String(filter.userId) && rt.used === filter.used && update.$set) {
+          Object.assign(rt, update.$set);
+        }
+      });
+      return { modifiedCount: 1 };
+    };
+    PasswordResetToken.create = async (data) => {
+      const doc = {
+        _id: new mongoose.Types.ObjectId(),
+        ...data,
+        save: async () => doc,
+      };
+      store.resetTokens.push(doc);
+      return doc;
+    };
+    PasswordResetToken.findOne = (q) => {
+      const hit = store.resetTokens.find((rt) => rt.tokenHash === q.tokenHash) || null;
+      return makeChain(hit);
+    };
 
     User.findOne = (q) => {
       const hit = store.users.find((u) => u.email === String(q.email || '').toLowerCase()) || null;
@@ -158,6 +185,9 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     Player.create = originals.PlayerCreate;
     Match.find = originals.MatchFind;
     AuditLog.create = originals.AuditCreate;
+    PasswordResetToken.updateMany = originals.ResetUpdateMany;
+    PasswordResetToken.create = originals.ResetCreate;
+    PasswordResetToken.findOne = originals.ResetFindOne;
   });
 
   it('GET /api/health returns connected status when MongoDB is up and helmet headers', async () => {
@@ -289,5 +319,89 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     });
     assert.equal(res.status, 503);
     assert.equal(res.body.code, 'DATABASE_UNAVAILABLE');
+  });
+
+  it('completes forgot-password, token validation, reset-password, session invalidation, and blocks reuse/expired tokens', async () => {
+    const oldHash = await bcrypt.hash('OldPass@123', 10);
+    const uid = new mongoose.Types.ObjectId();
+    const userDoc = {
+      _id: uid,
+      fullName: 'Reset User',
+      email: 'reset@cricmate.test',
+      passwordHash: oldHash,
+      roles: ['ROLE_PLAYER'],
+      tokenVersion: 0,
+      active: true,
+      save: async () => userDoc,
+    };
+    store.users.push(userDoc);
+
+    const loginRes = await request(app).post('/api/auth/login').send({
+      email: 'reset@cricmate.test',
+      password: 'OldPass@123',
+    });
+    assert.equal(loginRes.status, 200);
+    const oldToken = loginRes.body.data.token;
+
+    // Unregistered email returns generic 200 (no enumeration)
+    const unknownFp = await request(app).post('/api/auth/forgot-password').send({ email: 'missing@cricmate.test' });
+    assert.equal(unknownFp.status, 200);
+
+    // Registered email creates hashed token in PasswordResetToken
+    const fp = await request(app).post('/api/auth/forgot-password').send({ email: 'reset@cricmate.test' });
+    assert.equal(fp.status, 200);
+    assert.equal(store.resetTokens.length, 1);
+
+    // Known raw token for HTTP reset flow
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    store.resetTokens.push({
+      _id: new mongoose.Types.ObjectId(),
+      userId: uid,
+      tokenHash,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      used: false,
+      save: async function save() { return this; },
+    });
+
+    const valOk = await request(app).get(`/api/auth/reset-password/validate?token=${rawToken}`);
+    assert.equal(valOk.status, 200);
+
+    const valBad = await request(app).get('/api/auth/reset-password/validate?token=invalid_token');
+    assert.equal(valBad.status, 400);
+
+    const resetRes = await request(app).post('/api/auth/reset-password').send({
+      token: rawToken,
+      newPassword: 'NewPass@456',
+    });
+    assert.equal(resetRes.status, 200);
+    assert.equal(userDoc.tokenVersion, 1);
+
+    // Old JWT is invalidated
+    const oldMe = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${oldToken}`);
+    assert.equal(oldMe.status, 401);
+
+    // Old password fails, new password succeeds
+    const oldLogin = await request(app).post('/api/auth/login').send({ email: 'reset@cricmate.test', password: 'OldPass@123' });
+    assert.equal(oldLogin.status, 401);
+    const newLogin = await request(app).post('/api/auth/login').send({ email: 'reset@cricmate.test', password: 'NewPass@456' });
+    assert.equal(newLogin.status, 200);
+
+    // Reuse rejected
+    const reuse = await request(app).post('/api/auth/reset-password').send({ token: rawToken, newPassword: 'Another@789' });
+    assert.equal(reuse.status, 400);
+
+    // Expired token rejected
+    const expToken = crypto.randomBytes(32).toString('hex');
+    store.resetTokens.push({
+      _id: new mongoose.Types.ObjectId(),
+      userId: uid,
+      tokenHash: crypto.createHash('sha256').update(expToken).digest('hex'),
+      expiresAt: new Date(Date.now() - 60000),
+      used: false,
+      save: async function save() { return this; },
+    });
+    const expRes = await request(app).post('/api/auth/reset-password').send({ token: expToken, newPassword: 'Another@789' });
+    assert.equal(expRes.status, 400);
   });
 });

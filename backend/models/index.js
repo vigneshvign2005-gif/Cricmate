@@ -13,4 +13,5 @@ module.exports = {
   Notification: require('./Notification'),
   ScoreCorrection: require('./ScoreCorrection'),
   AuditLog: require('./AuditLog'),
+  PasswordResetToken: require('./PasswordResetToken'),
 };

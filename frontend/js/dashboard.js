@@ -39,16 +39,6 @@
   });
   api.updateHealthBadge();
 
-  function readSessionList(key) {
-    try {
-      const raw = window.sessionStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
   function extractWinningMargin(m) {
     const summary = String(m.resultSummary || '').trim();
     if (!summary) return '-';
@@ -63,10 +53,14 @@
     renderLoading(resultsWrap, 'Loading dashboard summary...');
 
     try {
-      const teams = readSessionList('cricmate_teams');
-      const tournaments = readSessionList('cricmate_tournaments');
-      const matchesRes = await api.matches.listAll();
-      const allMatches = matchesRes.data || [];
+      const [teamsRes, tournsRes, matchesRes] = await Promise.all([
+        api.teams.list().catch(() => ({ data: [] })),
+        api.tournaments.list().catch(() => ({ data: [] })),
+        api.matches.listAll().catch(() => ({ data: [] })),
+      ]);
+      const teams = Array.isArray(teamsRes?.data) ? teamsRes.data : [];
+      const tournaments = Array.isArray(tournsRes?.data) ? tournsRes.data : [];
+      const allMatches = Array.isArray(matchesRes?.data) ? matchesRes.data : [];
 
       const liveMatches = allMatches.filter((m) => ['LIVE', 'IN_PROGRESS'].includes(String(m.status || '').toUpperCase()));
       const completedMatches = allMatches

@@ -40,11 +40,7 @@
 
   tabLogin.addEventListener('click', () => switchMode('login'));
   tabRegister.addEventListener('click', () => switchMode('register'));
-  qs('#open-forgot-link').addEventListener('click', (e) => {
-    e.preventDefault();
-    switchMode('forgot');
-  });
-  qs('#back-to-login-btn').addEventListener('click', () => switchMode('login'));
+  qs('#back-to-login-btn')?.addEventListener('click', () => switchMode('login'));
 
   qsa('[data-toggle-pwd]').forEach((btn) => {
     btn.addEventListener('click', () => {
