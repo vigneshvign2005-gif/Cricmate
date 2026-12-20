@@ -65,7 +65,7 @@ async function updateMe(req, res, next) {
 
 async function forgotPassword(req, res, next) {
   try {
-    const data = await authService.forgotPassword({ email: req.body.email });
+    const data = await authService.forgotPassword({ email: req.body.email, resetPath: req.body.resetPath });
     res.json({ success: true, message: data.message, data });
   } catch (err) {
     next(err);

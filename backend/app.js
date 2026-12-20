@@ -83,14 +83,19 @@ const pageAliases = {
   '/reset-password': 'reset-password.html',
   '/admin/dashboard': 'admin-dashboard.html',
   '/player/dashboard': 'player-dashboard.html',
+  '/player/forgot-password': 'player-forgot-password.html',
+  '/player/reset-password': 'player-reset-password.html',
 };
 Object.entries(pageAliases).forEach(([routePath, fileName]) => {
   app.get(routePath, (req, res) => {
-    if (routePath === '/reset-password') {
+    if (routePath.endsWith('reset-password')) {
       res.set('Referrer-Policy', 'no-referrer');
     }
     res.sendFile(path.join(frontendDir, fileName));
   });
+});
+app.get(['/player/login.html', '/admin/login.html'], (req, res) => {
+  res.redirect('/login');
 });
 
 // Serve HTML5 frontend statically

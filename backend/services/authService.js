@@ -117,7 +117,7 @@ async function updateMe(userId, { fullName, phone, profileImageUrl }) {
   return safeUserRow(user);
 }
 
-async function forgotPassword({ email }) {
+async function forgotPassword({ email, resetPath }) {
   const genericMsg = 'If an account exists for that email, a password reset link has been sent.';
   const normalizedEmail = String(email || '').trim().toLowerCase();
   if (!normalizedEmail) {
@@ -155,8 +155,9 @@ async function forgotPassword({ email }) {
     used: false,
   });
 
+  const safePath = resetPath === '/player/reset-password' ? '/player/reset-password' : '/reset-password';
   const baseUrl = config.appBaseUrl.replace(/\/+$/, '');
-  const resetUrl = `${baseUrl}/reset-password?token=${rawToken}`;
+  const resetUrl = `${baseUrl}${safePath}?token=${rawToken}`;
 
   await emailService.sendPasswordResetEmail(user.email, resetUrl);
 

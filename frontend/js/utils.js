@@ -479,7 +479,7 @@
             } catch (_) {
               // Ignore
             }
-            global.location.replace('login.html');
+            global.location.replace('/login');
           }
         });
       }

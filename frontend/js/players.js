@@ -56,7 +56,7 @@
     onLogout: async () => {
       await api.auth.logout().catch(() => {});
       api.setSocketToken('');
-      window.location.replace('login.html');
+      window.location.replace('/login');
     },
   });
   api.updateHealthBadge();

@@ -38,6 +38,18 @@
       "destination": "/player-dashboard.html"
     },
     {
+      "source": "/player/forgot-password",
+      "destination": "/player-forgot-password.html"
+    },
+    {
+      "source": "/player/reset-password",
+      "destination": "/player-reset-password.html"
+    },
+    {
+      "source": "/player/login.html",
+      "destination": "/login.html"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://cricmate-0tdp.onrender.com/api/$1"
     },

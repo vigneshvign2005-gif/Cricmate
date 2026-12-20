@@ -29,7 +29,8 @@
 
     setButtonLoading(submitBtn, true, 'Sending Reset Link...');
     try {
-      const res = await api.auth.forgotPassword({ email });
+      const resetPath = form.dataset.resetPath || '/reset-password';
+      const res = await api.auth.forgotPassword({ email, resetPath });
       const msg =
         res?.message ||
         res?.data?.message ||

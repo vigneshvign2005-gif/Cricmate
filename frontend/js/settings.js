@@ -32,7 +32,7 @@
     } catch (_) {
       // Ignore storage errors
     }
-    window.location.replace('login.html');
+    window.location.replace('/login');
   }
 
   renderAppShell({
