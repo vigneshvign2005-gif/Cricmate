@@ -497,4 +497,20 @@ describe('CricMate Express + Mongoose API Integration Tests', () => {
     // No duplicate users created
     assert.equal(store.users.length, 2);
   });
+
+  it('allows https://cricmate-0tdp.onrender.com with credentials and blocks unlisted origins', async () => {
+    const allowed = await request(app)
+      .options('/api/auth/login')
+      .set('Origin', 'https://cricmate-0tdp.onrender.com')
+      .set('Access-Control-Request-Method', 'POST');
+    assert.equal(allowed.status, 204);
+    assert.equal(allowed.headers['access-control-allow-origin'], 'https://cricmate-0tdp.onrender.com');
+    assert.equal(allowed.headers['access-control-allow-credentials'], 'true');
+
+    const blocked = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://unauthorized-site.example.com');
+    assert.equal(blocked.status, 500);
+    assert.match(blocked.body.message || '', /CORS blocked origin/);
+  });
 });
