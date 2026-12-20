@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const SHELL_CACHE = `cricmate-shell-${CACHE_VERSION}`;
 
 const SHELL_ASSETS = [

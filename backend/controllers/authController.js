@@ -31,8 +31,17 @@ async function login(req, res, next) {
   }
 }
 
+function clearAuthCookie(res) {
+  res.clearCookie('cricmate_token', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: config.cookieSecure,
+    path: '/',
+  });
+}
+
 async function logout(req, res) {
-  res.clearCookie('cricmate_token', { path: '/' });
+  clearAuthCookie(res);
   res.json({ success: true, message: 'Logged out successfully', data: null });
 }
 
@@ -75,7 +84,7 @@ async function validateResetToken(req, res, next) {
 async function resetPassword(req, res, next) {
   try {
     const data = await authService.resetPassword(req.body);
-    res.clearCookie('cricmate_token', { path: '/' });
+    clearAuthCookie(res);
     res.json({ success: true, message: data.message, data: null });
   } catch (err) {
     next(err);
